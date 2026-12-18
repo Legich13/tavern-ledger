@@ -1,0 +1,633 @@
+{
+  "protocolVersion": "FAST_STRICT/2",
+  "planId": "tavern-init-v2-fast-tdd",
+  "planRevision": 2,
+  "planSha256": "3a29106c1f43b0c4f15a5a757dc2e81f5db3861be001d719a4bd0c127cbee7e8",
+  "orchestratorId": "coordinator",
+  "overallState": "complete",
+  "currentStage": "007",
+  "supersededBy": null,
+  "updatedAt": "2026-12-18T08:55:36Z",
+  "stages": [
+    {
+      "id": "000",
+      "state": "complete"
+    },
+    {
+      "id": "001",
+      "state": "complete"
+    },
+    {
+      "id": "002",
+      "state": "complete"
+    },
+    {
+      "id": "003",
+      "state": "complete"
+    },
+    {
+      "id": "004",
+      "state": "complete"
+    },
+    {
+      "id": "005",
+      "state": "complete"
+    },
+    {
+      "id": "006",
+      "state": "complete"
+    },
+    {
+      "id": "007",
+      "state": "complete"
+    }
+  ],
+  "tasks": [
+    {
+      "id": "TASK-001",
+      "state": "complete",
+      "executorId": "endpoints",
+      "evidenceIds": [
+        "EVID-ANALYSIS-001",
+        "EVID-HANDOFF-001"
+      ],
+      "handoffEvidenceId": "EVID-HANDOFF-001",
+      "usedSkills": [
+        "ponytail:ponytail",
+        "docker"
+      ],
+      "unavailableSkills": [],
+      "skippedSkills": []
+    },
+    {
+      "id": "TASK-002",
+      "state": "complete",
+      "executorId": "startup",
+      "evidenceIds": [
+        "EVID-ANALYSIS-002",
+        "EVID-HANDOFF-002"
+      ],
+      "handoffEvidenceId": "EVID-HANDOFF-002",
+      "usedSkills": [
+        "ponytail:ponytail",
+        "docker",
+        "devops"
+      ],
+      "unavailableSkills": [],
+      "skippedSkills": []
+    },
+    {
+      "id": "TASK-003",
+      "state": "complete",
+      "executorId": "checks",
+      "evidenceIds": [
+        "EVID-ANALYSIS-003",
+        "EVID-HANDOFF-003"
+      ],
+      "handoffEvidenceId": "EVID-HANDOFF-003",
+      "usedSkills": [
+        "ponytail:ponytail",
+        "bash-defensive-patterns",
+        "postgresql-best-practices"
+      ],
+      "unavailableSkills": [],
+      "skippedSkills": []
+    },
+    {
+      "id": "TASK-004",
+      "state": "complete",
+      "executorId": "coordinator",
+      "evidenceIds": [
+        "EVID-BASELINE-004",
+        "EVID-HANDOFF-004"
+      ],
+      "handoffEvidenceId": "EVID-HANDOFF-004",
+      "usedSkills": [
+        "ponytail:ponytail",
+        "business-task-to-delivery-plan",
+        "writing-plans",
+        "architect-review",
+        "codebase-design"
+      ],
+      "unavailableSkills": [],
+      "skippedSkills": []
+    },
+    {
+      "id": "TASK-005",
+      "state": "complete",
+      "executorId": "coordinator",
+      "evidenceIds": [
+        "EVID-GREEN-005",
+        "EVID-HANDOFF-005",
+        "EVID-QA-005",
+        "EVID-RED-005"
+      ],
+      "handoffEvidenceId": "EVID-HANDOFF-005",
+      "usedSkills": [
+        "ponytail:ponytail",
+        "docker",
+        "devops",
+        "bash-defensive-patterns",
+        "postgresql-best-practices",
+        "secret-scanner"
+      ],
+      "unavailableSkills": [],
+      "skippedSkills": []
+    },
+    {
+      "id": "TASK-006",
+      "state": "complete",
+      "executorId": "coordinator",
+      "evidenceIds": [
+        "EVID-HANDOFF-006",
+        "EVID-QA-006"
+      ],
+      "handoffEvidenceId": "EVID-HANDOFF-006",
+      "usedSkills": [
+        "ponytail:ponytail",
+        "docker",
+        "devops"
+      ],
+      "unavailableSkills": [],
+      "skippedSkills": []
+    }
+  ],
+  "activeWriters": [],
+  "evidence": [
+    {
+      "id": "EVID-ANALYSIS-001",
+      "stage": "000",
+      "taskId": "TASK-001",
+      "checkId": "CHECK-001",
+      "kind": "analysis",
+      "path": "plan/tavern-init-v2-fast-tdd/evidence/EVID-ANALYSIS-001.md",
+      "sha256": "bc9297a6e8c1ef142bca82fe4215b7c80a708a6daa9f391c95c8fc5868fdd296",
+      "command": "Сверить сценарий первого запуска, маршруты и внешние адреса",
+      "exitCode": 0,
+      "observedAt": "2026-12-18T08:36:00Z",
+      "gateId": null,
+      "verifiedManifestSha256": null
+    },
+    {
+      "id": "EVID-ANALYSIS-002",
+      "stage": "000",
+      "taskId": "TASK-002",
+      "checkId": "CHECK-002",
+      "kind": "analysis",
+      "path": "plan/tavern-init-v2-fast-tdd/evidence/EVID-ANALYSIS-002.md",
+      "sha256": "5a5b1cda3e05a3a260093ce7716395726b609fe92faccf640bb0fda9884dbbd7",
+      "command": "Сверить Make, Compose, миграции и хранение настроек",
+      "exitCode": 0,
+      "observedAt": "2026-12-18T08:36:00Z",
+      "gateId": null,
+      "verifiedManifestSha256": null
+    },
+    {
+      "id": "EVID-ANALYSIS-003",
+      "stage": "000",
+      "taskId": "TASK-003",
+      "checkId": "CHECK-003",
+      "kind": "analysis",
+      "path": "plan/tavern-init-v2-fast-tdd/evidence/EVID-ANALYSIS-003.md",
+      "sha256": "46ad6bfeec8014b256366b076f079d260320bfefec32920b005d69cb87ae9225",
+      "command": "Проверить сценарии занятого порта и перезапуска",
+      "exitCode": 0,
+      "observedAt": "2026-12-18T08:36:00Z",
+      "gateId": null,
+      "verifiedManifestSha256": null
+    },
+    {
+      "id": "EVID-BASELINE-004",
+      "stage": "001",
+      "taskId": "TASK-004",
+      "checkId": "CHECK-004",
+      "kind": "baseline",
+      "path": "plan/tavern-init-v2-fast-tdd/evidence/baseline.sha256",
+      "sha256": "c4705be7a248289950bd926ef6298836aa00389487a48375aa347b301544ddc5",
+      "command": "Вычислить SHA-256 рабочих файлов до изменений",
+      "exitCode": 0,
+      "observedAt": "2026-12-18T08:36:10Z",
+      "gateId": null,
+      "verifiedManifestSha256": null
+    },
+    {
+      "id": "EVID-RED-005",
+      "stage": "002",
+      "taskId": "TASK-005",
+      "checkId": "CHECK-005",
+      "kind": "red",
+      "path": "plan/tavern-init-v2-fast-tdd/evidence/EVID-RED-005.md",
+      "sha256": "fb2018f1dc61f111ca1b1190c17513e1d1df88c0a2fd8c8ea51a87aaeff7d7e0",
+      "command": "make dev-init-check",
+      "exitCode": 2,
+      "observedAt": "2026-12-18T08:36:50Z",
+      "gateId": null,
+      "verifiedManifestSha256": null
+    },
+    {
+      "id": "EVID-CHECK-ATTEMPT-005",
+      "stage": "003",
+      "taskId": null,
+      "checkId": null,
+      "kind": "gate",
+      "path": "plan/tavern-init-v2-fast-tdd/evidence/EVID-CHECK-ATTEMPT-005.md",
+      "sha256": "ae5369d45fc69bf40266f725c6a499b371f5db0931a9606b73a6ae3e53d16967",
+      "command": "make dev-init-check",
+      "exitCode": 2,
+      "observedAt": "2026-12-18T08:38:01Z",
+      "gateId": null,
+      "verifiedManifestSha256": null
+    },
+    {
+      "id": "EVID-CHECK-ATTEMPT-006",
+      "stage": "003",
+      "taskId": null,
+      "checkId": null,
+      "kind": "gate",
+      "path": "plan/tavern-init-v2-fast-tdd/evidence/EVID-CHECK-ATTEMPT-006.md",
+      "sha256": "a61b526aa4d76b80f9bbe5fb85cb67c8c478425a6bffb0140983cda7789cdc0b",
+      "command": "make dev-init-check",
+      "exitCode": 2,
+      "observedAt": "2026-12-18T08:38:58Z",
+      "gateId": null,
+      "verifiedManifestSha256": null
+    },
+    {
+      "id": "EVID-GREEN-005",
+      "stage": "003",
+      "taskId": "TASK-005",
+      "checkId": "CHECK-005",
+      "kind": "green",
+      "path": "plan/tavern-init-v2-fast-tdd/evidence/EVID-GREEN-005.md",
+      "sha256": "a17bb2bf10becb434f1caedd86e2f6be864f5c139f131de876cf4ab87a197c8a",
+      "command": "make dev-init-check",
+      "exitCode": 0,
+      "observedAt": "2026-12-18T08:40:46Z",
+      "gateId": null,
+      "verifiedManifestSha256": null
+    },
+    {
+      "id": "EVID-QA-005",
+      "stage": "004",
+      "taskId": "TASK-005",
+      "checkId": "CHECK-005",
+      "kind": "qa",
+      "path": "plan/tavern-init-v2-fast-tdd/evidence/EVID-QA-005.md",
+      "sha256": "b4d1d8657928b2ddd35cfefa9015d0339a045e22159901b7a49150045ca925f5",
+      "command": "make dev-init-check",
+      "exitCode": 0,
+      "observedAt": "2026-12-18T08:43:24Z",
+      "gateId": null,
+      "verifiedManifestSha256": null
+    },
+    {
+      "id": "EVID-QA-006",
+      "stage": "004",
+      "taskId": "TASK-006",
+      "checkId": "CHECK-006",
+      "kind": "qa",
+      "path": "plan/tavern-init-v2-fast-tdd/evidence/EVID-QA-006.md",
+      "sha256": "6eef8a05b06ab845e085677714641934b9fa49ba215653c63ef1f24b38ea0ea2",
+      "command": "make dev-stack-check",
+      "exitCode": 0,
+      "observedAt": "2026-12-18T08:44:16Z",
+      "gateId": null,
+      "verifiedManifestSha256": null
+    },
+    {
+      "id": "EVID-GATE-QUALITY-ATTEMPT-001",
+      "stage": "005",
+      "taskId": null,
+      "checkId": null,
+      "kind": "gate",
+      "path": "plan/tavern-init-v2-fast-tdd/evidence/EVID-GATE-QUALITY-ATTEMPT-001.md",
+      "sha256": "4266f22b7d58f351adcea1edfa67f022b2dd9290c02aef78e3725610e9bc7349",
+      "command": "make quality",
+      "exitCode": 0,
+      "observedAt": "2026-12-18T08:45:51Z",
+      "gateId": "GATE-QUALITY",
+      "verifiedManifestSha256": "afe67f48306d1ce7a6cc1a7e5dbb3accce1e467d418148c00921b832448faa3f"
+    },
+    {
+      "id": "EVID-CHECK-ATTEMPT-011",
+      "stage": "005",
+      "taskId": null,
+      "checkId": null,
+      "kind": "gate",
+      "path": "plan/tavern-init-v2-fast-tdd/evidence/EVID-CHECK-ATTEMPT-011.md",
+      "sha256": "4129c358c4bb6548ab8fc1afcad596743c22dcb111fcd90aba7d1292af9bd5b2",
+      "command": "make dev-frontend-e2e",
+      "exitCode": 0,
+      "observedAt": "2026-12-18T08:45:51Z",
+      "gateId": null,
+      "verifiedManifestSha256": null
+    },
+    {
+      "id": "EVID-GATE-PRECOMMIT-ATTEMPT-001",
+      "stage": "005",
+      "taskId": null,
+      "checkId": null,
+      "kind": "gate",
+      "path": "plan/tavern-init-v2-fast-tdd/evidence/EVID-GATE-PRECOMMIT-ATTEMPT-001.md",
+      "sha256": "6786b5f32448e157a56a75237e5126eab8089df517ee5ec18cef58e24a5d9ebf",
+      "command": "make pre-commit",
+      "exitCode": 0,
+      "observedAt": "2026-12-18T08:47:20Z",
+      "gateId": "GATE-PRECOMMIT",
+      "verifiedManifestSha256": "afe67f48306d1ce7a6cc1a7e5dbb3accce1e467d418148c00921b832448faa3f"
+    },
+    {
+      "id": "EVID-SNAPSHOT-001",
+      "stage": "006",
+      "taskId": null,
+      "checkId": null,
+      "kind": "snapshot",
+      "path": "plan/tavern-init-v2-fast-tdd/evidence/EVID-SNAPSHOT-001.md",
+      "sha256": "7aa755b904feb9a32083c831a6e7f87e940a079c932b37ffda8747d4fb839548",
+      "command": "Вычислить SHA-256 снимка по FAST_STRICT/2",
+      "exitCode": 0,
+      "observedAt": "2026-12-18T08:47:27Z",
+      "gateId": null,
+      "verifiedManifestSha256": null
+    },
+    {
+      "id": "EVID-GATE-REVIEW-LEDGER-R1",
+      "stage": "006",
+      "taskId": null,
+      "checkId": null,
+      "kind": "gate",
+      "path": "plan/tavern-init-v2-fast-tdd/evidence/EVID-GATE-REVIEW-LEDGER-R1.md",
+      "sha256": "45dd0acdf44daa581983cbe0be02135ed74f943d1c4ab4dbb5d434ec3f46b4f7",
+      "command": "Сохранить отчёты первого раунда перед исправлением",
+      "exitCode": 0,
+      "observedAt": "2026-12-18T08:49:57Z",
+      "gateId": null,
+      "verifiedManifestSha256": null
+    },
+    {
+      "id": "EVID-GATE-REOPEN-005",
+      "stage": "005",
+      "taskId": null,
+      "checkId": null,
+      "kind": "gate",
+      "path": "plan/tavern-init-v2-fast-tdd/evidence/EVID-GATE-REOPEN-005.md",
+      "sha256": "8413d07e9185ce7961a5bdecb914bfe785244ad3a626f25a662dfd932570e2b4",
+      "command": "make dev-plan-check plan=plan/tavern-init-v2-fast-tdd phase=current",
+      "exitCode": 2,
+      "observedAt": "2026-12-18T08:50:33Z",
+      "gateId": null,
+      "verifiedManifestSha256": null
+    },
+    {
+      "id": "EVID-CHECK-ATTEMPT-014",
+      "stage": "005",
+      "taskId": null,
+      "checkId": null,
+      "kind": "gate",
+      "path": "plan/tavern-init-v2-fast-tdd/evidence/EVID-CHECK-ATTEMPT-014.md",
+      "sha256": "463e12372e33644aa0e5db2f73f89600b19eaddc05da376e276dd7cfea2ec8f3",
+      "command": "make linux-init-smoke с временным профилем Make",
+      "exitCode": 2,
+      "observedAt": "2026-12-18T08:51:02Z",
+      "gateId": null,
+      "verifiedManifestSha256": null
+    },
+    {
+      "id": "EVID-CHECK-ATTEMPT-015",
+      "stage": "005",
+      "taskId": null,
+      "checkId": null,
+      "kind": "gate",
+      "path": "plan/tavern-init-v2-fast-tdd/evidence/EVID-CHECK-ATTEMPT-015.md",
+      "sha256": "1edd19508edb3faa554067291e498bb9f60353d87cc04fd973f928809d11ed3b",
+      "command": "make linux-init-smoke с временным профилем Make",
+      "exitCode": 0,
+      "observedAt": "2026-12-18T08:51:15Z",
+      "gateId": null,
+      "verifiedManifestSha256": null
+    },
+    {
+      "id": "EVID-CHECK-ATTEMPT-016",
+      "stage": "005",
+      "taskId": null,
+      "checkId": null,
+      "kind": "gate",
+      "path": "plan/tavern-init-v2-fast-tdd/evidence/EVID-CHECK-ATTEMPT-016.md",
+      "sha256": "14e9687fcd392d877f4dd6368512aee1c2d79a9f01083120eeed2ad4e53f500b",
+      "command": "make init",
+      "exitCode": 0,
+      "observedAt": "2026-12-18T08:52:00Z",
+      "gateId": null,
+      "verifiedManifestSha256": null
+    },
+    {
+      "id": "EVID-GATE-QUALITY-ATTEMPT-002",
+      "stage": "005",
+      "taskId": null,
+      "checkId": null,
+      "kind": "gate",
+      "path": "plan/tavern-init-v2-fast-tdd/evidence/EVID-GATE-QUALITY-ATTEMPT-002.md",
+      "sha256": "64739d46ff9b8185d98e64f62e2394907b03da4e6dd399cf2d98bdcad89c7459",
+      "command": "make quality",
+      "exitCode": 0,
+      "observedAt": "2026-12-18T08:52:27Z",
+      "gateId": "GATE-QUALITY",
+      "verifiedManifestSha256": "4092be7fb05463dace31dd7c5af45dd8b54e6c68d70065c3285a8fa6fc154e4d"
+    },
+    {
+      "id": "EVID-GATE-PRECOMMIT-ATTEMPT-002",
+      "stage": "005",
+      "taskId": null,
+      "checkId": null,
+      "kind": "gate",
+      "path": "plan/tavern-init-v2-fast-tdd/evidence/EVID-GATE-PRECOMMIT-ATTEMPT-002.md",
+      "sha256": "572309619fd504b3839a2dc826cba6b16cbf4b411485cf50f826a0a9edc003d5",
+      "command": "make pre-commit",
+      "exitCode": 0,
+      "observedAt": "2026-12-18T08:54:22Z",
+      "gateId": "GATE-PRECOMMIT",
+      "verifiedManifestSha256": "4092be7fb05463dace31dd7c5af45dd8b54e6c68d70065c3285a8fa6fc154e4d"
+    },
+    {
+      "id": "EVID-SNAPSHOT-002",
+      "stage": "006",
+      "taskId": null,
+      "checkId": null,
+      "kind": "snapshot",
+      "path": "plan/tavern-init-v2-fast-tdd/evidence/EVID-SNAPSHOT-002.md",
+      "sha256": "4af87fe77498ef88df738a8cdf79739f6738152e90b67453090ba88c5a1174c7",
+      "command": "Вычислить SHA-256 снимка по FAST_STRICT/2",
+      "exitCode": 0,
+      "observedAt": "2026-12-18T08:54:31Z",
+      "gateId": null,
+      "verifiedManifestSha256": null
+    },
+    {
+      "id": "EVID-HANDOFF-001",
+      "stage": "007",
+      "taskId": "TASK-001",
+      "checkId": "CHECK-001",
+      "kind": "handoff",
+      "path": "plan/tavern-init-v2-fast-tdd/evidence/EVID-HANDOFF-001.md",
+      "sha256": "df016039373c4c58db80bf72760a6cbd563e9b810ad97517c2c922a8677d9f3e",
+      "command": "Сверить сценарий первого запуска, маршруты и внешние адреса",
+      "exitCode": 0,
+      "observedAt": "2026-12-18T08:55:36Z",
+      "gateId": null,
+      "verifiedManifestSha256": null
+    },
+    {
+      "id": "EVID-HANDOFF-002",
+      "stage": "007",
+      "taskId": "TASK-002",
+      "checkId": "CHECK-002",
+      "kind": "handoff",
+      "path": "plan/tavern-init-v2-fast-tdd/evidence/EVID-HANDOFF-002.md",
+      "sha256": "3aefee35a9d39fa245174de363d2ee6b1bf4a1409fda90048b53d49205ecdeb9",
+      "command": "Сверить Make, Compose, миграции и хранение настроек",
+      "exitCode": 0,
+      "observedAt": "2026-12-18T08:55:36Z",
+      "gateId": null,
+      "verifiedManifestSha256": null
+    },
+    {
+      "id": "EVID-HANDOFF-003",
+      "stage": "007",
+      "taskId": "TASK-003",
+      "checkId": "CHECK-003",
+      "kind": "handoff",
+      "path": "plan/tavern-init-v2-fast-tdd/evidence/EVID-HANDOFF-003.md",
+      "sha256": "145858882f0e5141cfe9758eedbd7b263616bc04a5377732d8da6a23ab860d4e",
+      "command": "Проверить сценарии занятого порта и перезапуска",
+      "exitCode": 0,
+      "observedAt": "2026-12-18T08:55:36Z",
+      "gateId": null,
+      "verifiedManifestSha256": null
+    },
+    {
+      "id": "EVID-HANDOFF-004",
+      "stage": "007",
+      "taskId": "TASK-004",
+      "checkId": "CHECK-004",
+      "kind": "handoff",
+      "path": "plan/tavern-init-v2-fast-tdd/evidence/EVID-HANDOFF-004.md",
+      "sha256": "fa7071d0534a61fe85d09ae6dc45015e832d1bb094fd983e1d2e32371632bb44",
+      "command": "Вычислить SHA-256 рабочих файлов до изменений",
+      "exitCode": 0,
+      "observedAt": "2026-12-18T08:55:36Z",
+      "gateId": null,
+      "verifiedManifestSha256": null
+    },
+    {
+      "id": "EVID-HANDOFF-005",
+      "stage": "007",
+      "taskId": "TASK-005",
+      "checkId": "CHECK-005",
+      "kind": "handoff",
+      "path": "plan/tavern-init-v2-fast-tdd/evidence/EVID-HANDOFF-005.md",
+      "sha256": "39d7e8bd87fe6678858f0d7766b5220f0d9aede3cf3ce3707e10d9dc157f1b16",
+      "command": "make dev-init-check",
+      "exitCode": 0,
+      "observedAt": "2026-12-18T08:55:36Z",
+      "gateId": null,
+      "verifiedManifestSha256": null
+    },
+    {
+      "id": "EVID-HANDOFF-006",
+      "stage": "007",
+      "taskId": "TASK-006",
+      "checkId": "CHECK-006",
+      "kind": "handoff",
+      "path": "plan/tavern-init-v2-fast-tdd/evidence/EVID-HANDOFF-006.md",
+      "sha256": "123727a284cbfe8f757416fbbcda1d1fd15ea6990ee2f98f70493120667a793b",
+      "command": "make dev-stack-check",
+      "exitCode": 0,
+      "observedAt": "2026-12-18T08:55:36Z",
+      "gateId": null,
+      "verifiedManifestSha256": null
+    }
+  ],
+  "gateResults": [
+    {
+      "id": "GATE-PRECOMMIT",
+      "state": "passed",
+      "evidenceId": "EVID-GATE-PRECOMMIT-ATTEMPT-002"
+    },
+    {
+      "id": "GATE-QUALITY",
+      "state": "passed",
+      "evidenceId": "EVID-GATE-QUALITY-ATTEMPT-002"
+    }
+  ],
+  "snapshot": {
+    "state": "frozen",
+    "round": 2,
+    "manifestPath": "plan/tavern-init-v2-fast-tdd/evidence/final.sha256",
+    "manifestSha256": "4092be7fb05463dace31dd7c5af45dd8b54e6c68d70065c3285a8fa6fc154e4d",
+    "bundleSha256": "bde7cddaea54f138c49b0072bc859ae974a21960d2635c244550b9540323fd40"
+  },
+  "reviews": [
+    {
+      "axisId": "REV-SECURITY-PRIVACY-DATA",
+      "reviewerId": "review_security",
+      "verdict": "go",
+      "round": 2,
+      "snapshotSha256": "bde7cddaea54f138c49b0072bc859ae974a21960d2635c244550b9540323fd40",
+      "evidencePath": "plan/tavern-init-v2-fast-tdd/reviews/round-2-security-privacy-data.md",
+      "evidenceSha256": "61823995f3b2da3c87a48d596e3f6b14c1d1ebc252d7e8a95dd0510bbfe10d2b",
+      "usedSkills": [
+        "ponytail:ponytail",
+        "ponytail:ponytail-review",
+        "secret-scanner",
+        "postgresql-best-practices"
+      ],
+      "unavailableSkills": [],
+      "skippedSkills": [],
+      "b0": 0,
+      "b1": 0,
+      "b2": 0
+    },
+    {
+      "axisId": "REV-ARCHITECTURE-API-PONYTAIL",
+      "reviewerId": "review_architecture",
+      "verdict": "go",
+      "round": 2,
+      "snapshotSha256": "bde7cddaea54f138c49b0072bc859ae974a21960d2635c244550b9540323fd40",
+      "evidencePath": "plan/tavern-init-v2-fast-tdd/reviews/round-2-architecture-api-ponytail.md",
+      "evidenceSha256": "bdcc2a3faee15decf1b8672e592bdc99426b7512278291eb646d4db42bda93c3",
+      "usedSkills": [
+        "ponytail:ponytail",
+        "ponytail:ponytail-review",
+        "architect-review",
+        "codebase-design",
+        "docker"
+      ],
+      "unavailableSkills": [],
+      "skippedSkills": [],
+      "b0": 0,
+      "b1": 0,
+      "b2": 0
+    },
+    {
+      "axisId": "REV-SPEC-TDD-UX-A11Y",
+      "reviewerId": "review_spec",
+      "verdict": "go",
+      "round": 2,
+      "snapshotSha256": "bde7cddaea54f138c49b0072bc859ae974a21960d2635c244550b9540323fd40",
+      "evidencePath": "plan/tavern-init-v2-fast-tdd/reviews/round-2-spec-tdd-ux-a11y.md",
+      "evidenceSha256": "6b0e804a054e94f2efe1605df51c25596336d9a9d6b9203080cd2e2fe3fba086",
+      "usedSkills": [
+        "ponytail:ponytail",
+        "ponytail:ponytail-review",
+        "bash-defensive-patterns",
+        "devops"
+      ],
+      "unavailableSkills": [],
+      "skippedSkills": [],
+      "b0": 0,
+      "b1": 0,
+      "b2": 0
+    }
+  ],
+  "blockers": []
+}

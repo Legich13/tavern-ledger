@@ -1,0 +1,12 @@
+{
+    "preset": "laravel",
+    "notName": ["_ide_helper*.php", ".phpstorm.meta.php"],
+    "rules": {
+        "new_expression_parentheses": {
+            "use_parentheses": true
+        },
+        "ordered_imports": {
+            "sort_algorithm": "alpha"
+        }
+    }
+}

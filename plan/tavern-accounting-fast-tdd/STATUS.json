@@ -1,0 +1,297 @@
+{
+  "protocolVersion": "FAST_STRICT/2",
+  "planId": "tavern-accounting-fast-tdd",
+  "planRevision": 1,
+  "planSha256": "8bf037bba12fccb147dacd9d927603a6f7addb5c065ba27dbc9d68f54560c44e",
+  "orchestratorId": "coordinator",
+  "overallState": "superseded",
+  "currentStage": "002",
+  "supersededBy": "tavern-accounting-v2-fast-tdd",
+  "updatedAt": "2026-12-17T15:29:49Z",
+  "stages": [
+    {
+      "id": "000",
+      "state": "complete"
+    },
+    {
+      "id": "001",
+      "state": "complete"
+    },
+    {
+      "id": "002",
+      "state": "in_progress"
+    },
+    {
+      "id": "003",
+      "state": "pending"
+    },
+    {
+      "id": "004",
+      "state": "pending"
+    },
+    {
+      "id": "005",
+      "state": "pending"
+    },
+    {
+      "id": "006",
+      "state": "pending"
+    },
+    {
+      "id": "007",
+      "state": "pending"
+    }
+  ],
+  "tasks": [
+    {
+      "id": "TASK-001",
+      "state": "complete",
+      "executorId": "business_analyst",
+      "usedSkills": [
+        "ponytail:ponytail",
+        "domain-modeling"
+      ],
+      "unavailableSkills": [],
+      "skippedSkills": [],
+      "evidenceIds": [
+        "EVID-ANALYSIS-001"
+      ],
+      "handoffEvidenceId": null
+    },
+    {
+      "id": "TASK-002",
+      "state": "complete",
+      "executorId": "codebase_explorer",
+      "usedSkills": [
+        "ponytail:ponytail",
+        "codebase-design"
+      ],
+      "unavailableSkills": [],
+      "skippedSkills": [],
+      "evidenceIds": [
+        "EVID-ANALYSIS-002"
+      ],
+      "handoffEvidenceId": null
+    },
+    {
+      "id": "TASK-003",
+      "state": "complete",
+      "executorId": "qa_analyst",
+      "usedSkills": [
+        "ponytail:ponytail",
+        "testing-best-practices",
+        "tdd"
+      ],
+      "unavailableSkills": [],
+      "skippedSkills": [],
+      "evidenceIds": [
+        "EVID-ANALYSIS-003"
+      ],
+      "handoffEvidenceId": null
+    },
+    {
+      "id": "TASK-004",
+      "state": "complete",
+      "executorId": "coordinator",
+      "usedSkills": [
+        "ponytail:ponytail",
+        "business-task-to-delivery-plan",
+        "writing-plans",
+        "architect-review",
+        "codebase-design"
+      ],
+      "unavailableSkills": [],
+      "skippedSkills": [],
+      "evidenceIds": [
+        "EVID-BASELINE-004"
+      ],
+      "handoffEvidenceId": null
+    },
+    {
+      "id": "TASK-005",
+      "state": "pending",
+      "executorId": null,
+      "usedSkills": [],
+      "unavailableSkills": [],
+      "skippedSkills": [],
+      "evidenceIds": [],
+      "handoffEvidenceId": null
+    },
+    {
+      "id": "TASK-006",
+      "state": "pending",
+      "executorId": null,
+      "usedSkills": [],
+      "unavailableSkills": [],
+      "skippedSkills": [],
+      "evidenceIds": [],
+      "handoffEvidenceId": null
+    },
+    {
+      "id": "TASK-007",
+      "state": "pending",
+      "executorId": null,
+      "usedSkills": [],
+      "unavailableSkills": [],
+      "skippedSkills": [],
+      "evidenceIds": [],
+      "handoffEvidenceId": null
+    },
+    {
+      "id": "TASK-008",
+      "state": "pending",
+      "executorId": null,
+      "usedSkills": [],
+      "unavailableSkills": [],
+      "skippedSkills": [],
+      "evidenceIds": [],
+      "handoffEvidenceId": null
+    },
+    {
+      "id": "TASK-009",
+      "state": "pending",
+      "executorId": null,
+      "usedSkills": [],
+      "unavailableSkills": [],
+      "skippedSkills": [],
+      "evidenceIds": [],
+      "handoffEvidenceId": null
+    },
+    {
+      "id": "TASK-010",
+      "state": "pending",
+      "executorId": null,
+      "usedSkills": [],
+      "unavailableSkills": [],
+      "skippedSkills": [],
+      "evidenceIds": [],
+      "handoffEvidenceId": null
+    }
+  ],
+  "activeWriters": [],
+  "evidence": [
+    {
+      "id": "EVID-ANALYSIS-001",
+      "stage": "000",
+      "taskId": "TASK-001",
+      "checkId": "CHECK-001",
+      "kind": "analysis",
+      "path": "plan/tavern-accounting-fast-tdd/evidence/EVID-ANALYSIS-001.md",
+      "sha256": "a96ca9811f625af6fcb2bec9f057ea8a92e99dcee10de8b03e886c34c822ce30",
+      "command": "Сверка ТЗ с границами сборки и правилами операций",
+      "exitCode": 0,
+      "observedAt": "2026-12-17T14:51:45Z",
+      "gateId": null,
+      "verifiedManifestSha256": null
+    },
+    {
+      "id": "EVID-ANALYSIS-002",
+      "stage": "000",
+      "taskId": "TASK-002",
+      "checkId": "CHECK-002",
+      "kind": "analysis",
+      "path": "plan/tavern-accounting-fast-tdd/evidence/EVID-ANALYSIS-002.md",
+      "sha256": "eb5d7ac089f62f1e5fb80bfc5d6d4cf527d37d6fc6a636015088c4d8ab3e5d0a",
+      "command": "Анализ маршрутов, данных, клиента и потребителей диагностики",
+      "exitCode": 0,
+      "observedAt": "2026-12-17T14:51:45Z",
+      "gateId": null,
+      "verifiedManifestSha256": null
+    },
+    {
+      "id": "EVID-ANALYSIS-003",
+      "stage": "000",
+      "taskId": "TASK-003",
+      "checkId": "CHECK-003",
+      "kind": "analysis",
+      "path": "plan/tavern-accounting-fast-tdd/evidence/EVID-ANALYSIS-003.md",
+      "sha256": "7b18d679696f5ee05ff37951efe453bbada83d57faf287cae79f3cb6aaf4ee2c",
+      "command": "Разбор FAST_STRICT/2, тестовых стендов и рисков приёмки",
+      "exitCode": 0,
+      "observedAt": "2026-12-17T14:51:45Z",
+      "gateId": null,
+      "verifiedManifestSha256": null
+    },
+    {
+      "id": "EVID-BASELINE-004",
+      "stage": "001",
+      "taskId": "TASK-004",
+      "checkId": "CHECK-004",
+      "kind": "baseline",
+      "path": "plan/tavern-accounting-fast-tdd/evidence/baseline.sha256",
+      "sha256": "237a32f72cd4578e94b8f6dad02250ec069c3a94361840044ff4aff21640b8a8",
+      "command": "Сверка исходного манифеста по SHA-256 и MISSING",
+      "exitCode": 0,
+      "observedAt": "2026-12-17T14:54:49Z",
+      "gateId": null,
+      "verifiedManifestSha256": null
+    }
+  ],
+  "gateResults": [
+    {
+      "id": "GATE-PRECOMMIT",
+      "state": "pending",
+      "evidenceId": null
+    },
+    {
+      "id": "GATE-QUALITY",
+      "state": "pending",
+      "evidenceId": null
+    }
+  ],
+  "snapshot": {
+    "state": "pending",
+    "round": 0,
+    "manifestPath": null,
+    "manifestSha256": null,
+    "bundleSha256": null
+  },
+  "reviews": [
+    {
+      "axisId": "REV-SECURITY-PRIVACY-DATA",
+      "reviewerId": null,
+      "verdict": "pending",
+      "round": 0,
+      "snapshotSha256": null,
+      "evidencePath": null,
+      "evidenceSha256": null,
+      "usedSkills": [],
+      "unavailableSkills": [],
+      "skippedSkills": [],
+      "b0": 0,
+      "b1": 0,
+      "b2": 0
+    },
+    {
+      "axisId": "REV-ARCHITECTURE-API-PONYTAIL",
+      "reviewerId": null,
+      "verdict": "pending",
+      "round": 0,
+      "snapshotSha256": null,
+      "evidencePath": null,
+      "evidenceSha256": null,
+      "usedSkills": [],
+      "unavailableSkills": [],
+      "skippedSkills": [],
+      "b0": 0,
+      "b1": 0,
+      "b2": 0
+    },
+    {
+      "axisId": "REV-SPEC-TDD-UX-A11Y",
+      "reviewerId": null,
+      "verdict": "pending",
+      "round": 0,
+      "snapshotSha256": null,
+      "evidencePath": null,
+      "evidenceSha256": null,
+      "usedSkills": [],
+      "unavailableSkills": [],
+      "skippedSkills": [],
+      "b0": 0,
+      "b1": 0,
+      "b2": 0
+    }
+  ],
+  "blockers": []
+}

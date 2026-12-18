@@ -1,0 +1,881 @@
+{
+  "protocolVersion": "FAST_STRICT/2",
+  "planId": "tavern-quality-fast-tdd",
+  "slug": "tavern-quality",
+  "revision": 1,
+  "supersedes": null,
+  "title": "Этап 1.1. Инструменты качества",
+  "goal": "Перенести оставшиеся инструменты качества из эталона и запускать исправления одной командой.",
+  "createdAt": "2026-12-17T15:04:59Z",
+  "architecture": {
+    "path": "ARCHITECTURE.md",
+    "sha256": "215d33520c00c82d9ac37a86d07e00f35697ee31523a4b102a5c784edb3306d2",
+    "ruleIds": [
+      "ARCH-API-001",
+      "ARCH-API-002",
+      "ARCH-BE-001",
+      "ARCH-BE-007",
+      "ARCH-BE-011",
+      "ARCH-BE-017",
+      "ARCH-FE-001",
+      "ARCH-FE-007",
+      "ARCH-MOD-001",
+      "ARCH-MOD-002",
+      "ARCH-OPS-001",
+      "ARCH-PLAN-001",
+      "ARCH-PLAN-003",
+      "ARCH-PLAN-005",
+      "ARCH-PLAN-006"
+    ]
+  },
+  "protocol": {
+    "path": "plan/FAST_STRICT_V2.md",
+    "sha256": "e11c0efe9db74953905f04b964f3ee3be9cd5ba4ab7714650d9a6a3dcaccd10f"
+  },
+  "scope": {
+    "in": [
+      "Инструменты PHP и TypeScript, Docker-команды Make и проверка их работы."
+    ],
+    "out": [
+      "GitLab CI, настройка pre-commit и Git, бизнес-функции и изменения соседних планов."
+    ]
+  },
+  "requirements": [
+    {
+      "id": "REQ-001",
+      "type": "functional",
+      "statement": "Настроить проверку и исправление PHP",
+      "acceptance": [
+        {
+          "id": "AC-001",
+          "statement": "Composer запускает lint, fix, rector:dry, stan, docs:check и ide-helper. Исключение Rector ограничено конфигурацией Scramble."
+        }
+      ]
+    },
+    {
+      "id": "REQ-002",
+      "type": "functional",
+      "statement": "Подключить инструменты Laravel для разработки",
+      "acceptance": [
+        {
+          "id": "AC-002",
+          "statement": "Доступны Pail и команды IDE Helper. Подсказки не меняют модели и не попадают в Git и образ приложения."
+        }
+      ]
+    },
+    {
+      "id": "REQ-003",
+      "type": "functional",
+      "statement": "Усилить ESLint в существующей зоне web",
+      "acceptance": [
+        {
+          "id": "AC-003",
+          "statement": "Тесты запускают ESLint и проверяют ограничения импортов, сортировку и возможность обращения к публичному клиенту."
+        }
+      ]
+    },
+    {
+      "id": "REQ-004",
+      "type": "functional",
+      "statement": "Объединить исправления в make fix",
+      "acceptance": [
+        {
+          "id": "AC-004",
+          "statement": "Исправления PHP и интерфейса сохраняются на диске. Повторный запуск стабилен. Проверки не меняют исходники."
+        }
+      ]
+    },
+    {
+      "id": "REQ-005",
+      "type": "constraint",
+      "statement": "Сохранить исключения пользователя и работающую сборку",
+      "acceptance": [
+        {
+          "id": "AC-005",
+          "statement": "Конфигурация GitLab CI, Git и pre-commit, документы других планов, клиент Orval и прикладное поведение не изменены."
+        }
+      ]
+    }
+  ],
+  "tasks": [
+    {
+      "id": "TASK-001",
+      "stage": "000",
+      "title": "Сравнить набор инструментов",
+      "objective": "Сравнить набор инструментов. Учтены отличия от эталона и исключения пользователя.",
+      "agentRole": "business_system",
+      "executionMode": "read_only_subagent",
+      "dependsOn": [],
+      "ownedPaths": [],
+      "createPaths": [],
+      "deletePaths": [],
+      "verificationMode": "inspection",
+      "checks": [
+        {
+          "id": "CHECK-001",
+          "kind": "inspection",
+          "command": "Анализ конфигураций и границ запроса",
+          "expected": "Учтены отличия от эталона и исключения пользователя."
+        }
+      ],
+      "skills": [
+        {
+          "id": "codebase-design",
+          "applyAt": [
+            "analysis"
+          ],
+          "purpose": "Сравнить набор инструментов (codebase-design)",
+          "expectedOutcome": "Учтены отличия от эталона и исключения пользователя."
+        },
+        {
+          "id": "ponytail:ponytail",
+          "applyAt": [
+            "analysis"
+          ],
+          "purpose": "Сохранить минимальный объём сборки.",
+          "expectedOutcome": "Только необходимые зависимости и проверяемое поведение."
+        }
+      ],
+      "requirementIds": [
+        "REQ-001",
+        "REQ-002",
+        "REQ-003",
+        "REQ-004",
+        "REQ-005"
+      ],
+      "acceptanceIds": [
+        "AC-001",
+        "AC-002",
+        "AC-003",
+        "AC-004",
+        "AC-005"
+      ]
+    },
+    {
+      "id": "TASK-002",
+      "stage": "000",
+      "title": "Сверить зависимости интерфейса",
+      "objective": "Сверить зависимости интерфейса. Учитываются публичные обёртки API и зона web.",
+      "agentRole": "architecture_codebase",
+      "executionMode": "read_only_subagent",
+      "dependsOn": [],
+      "ownedPaths": [],
+      "createPaths": [],
+      "deletePaths": [],
+      "verificationMode": "inspection",
+      "checks": [
+        {
+          "id": "CHECK-002",
+          "kind": "inspection",
+          "command": "Проверка зависимостей ESLint и доступных зон",
+          "expected": "Учитываются публичные обёртки API и зона web."
+        }
+      ],
+      "skills": [
+        {
+          "id": "codebase-design",
+          "applyAt": [
+            "analysis"
+          ],
+          "purpose": "Сверить зависимости интерфейса (codebase-design)",
+          "expectedOutcome": "Учитываются публичные обёртки API и зона web."
+        },
+        {
+          "id": "ponytail:ponytail",
+          "applyAt": [
+            "analysis"
+          ],
+          "purpose": "Сохранить минимальный объём сборки.",
+          "expectedOutcome": "Только необходимые зависимости и проверяемое поведение."
+        }
+      ],
+      "requirementIds": [
+        "REQ-003",
+        "REQ-004"
+      ],
+      "acceptanceIds": [
+        "AC-003",
+        "AC-004"
+      ]
+    },
+    {
+      "id": "TASK-003",
+      "stage": "000",
+      "title": "Разобрать риски проверок",
+      "objective": "Разобрать риски проверок. Проверки отделены от записи исходников.",
+      "agentRole": "qa_risk",
+      "executionMode": "read_only_subagent",
+      "dependsOn": [],
+      "ownedPaths": [],
+      "createPaths": [],
+      "deletePaths": [],
+      "verificationMode": "inspection",
+      "checks": [
+        {
+          "id": "CHECK-003",
+          "kind": "inspection",
+          "command": "Проверка окружения и совместимости с другими планами",
+          "expected": "Проверки отделены от записи исходников."
+        }
+      ],
+      "skills": [
+        {
+          "id": "architect-review",
+          "applyAt": [
+            "analysis"
+          ],
+          "purpose": "Разобрать риски проверок (architect-review)",
+          "expectedOutcome": "Проверки отделены от записи исходников."
+        },
+        {
+          "id": "ponytail:ponytail",
+          "applyAt": [
+            "analysis"
+          ],
+          "purpose": "Сохранить минимальный объём сборки.",
+          "expectedOutcome": "Только необходимые зависимости и проверяемое поведение."
+        }
+      ],
+      "requirementIds": [
+        "REQ-001",
+        "REQ-002",
+        "REQ-004",
+        "REQ-005"
+      ],
+      "acceptanceIds": [
+        "AC-001",
+        "AC-002",
+        "AC-004",
+        "AC-005"
+      ]
+    },
+    {
+      "id": "TASK-004",
+      "stage": "001",
+      "title": "Учесть файлы до правок",
+      "objective": "Учесть файлы до правок. Каждый путь учтён до правок.",
+      "agentRole": "orchestrator",
+      "executionMode": "orchestrator",
+      "dependsOn": [
+        "TASK-001",
+        "TASK-002",
+        "TASK-003"
+      ],
+      "ownedPaths": [],
+      "createPaths": [],
+      "deletePaths": [],
+      "verificationMode": "inspection",
+      "checks": [
+        {
+          "id": "CHECK-004",
+          "kind": "inspection",
+          "command": "Сверка файлов по SHA-256",
+          "expected": "Каждый путь учтён до правок."
+        }
+      ],
+      "skills": [
+        {
+          "id": "business-task-to-delivery-plan",
+          "applyAt": [
+            "design"
+          ],
+          "purpose": "Учесть файлы до правок (business-task-to-delivery-plan)",
+          "expectedOutcome": "Каждый путь учтён до правок."
+        },
+        {
+          "id": "writing-plans",
+          "applyAt": [
+            "design"
+          ],
+          "purpose": "Учесть файлы до правок (writing-plans)",
+          "expectedOutcome": "Каждый путь учтён до правок."
+        },
+        {
+          "id": "architect-review",
+          "applyAt": [
+            "design"
+          ],
+          "purpose": "Учесть файлы до правок (architect-review)",
+          "expectedOutcome": "Каждый путь учтён до правок."
+        },
+        {
+          "id": "codebase-design",
+          "applyAt": [
+            "design"
+          ],
+          "purpose": "Учесть файлы до правок (codebase-design)",
+          "expectedOutcome": "Каждый путь учтён до правок."
+        },
+        {
+          "id": "ponytail:ponytail",
+          "applyAt": [
+            "design"
+          ],
+          "purpose": "Сохранить минимальный объём сборки.",
+          "expectedOutcome": "Только необходимые зависимости и проверяемое поведение."
+        }
+      ],
+      "requirementIds": [
+        "REQ-005"
+      ],
+      "acceptanceIds": [
+        "AC-005"
+      ]
+    },
+    {
+      "id": "TASK-005",
+      "stage": "002",
+      "title": "Настроить Composer и Rector, добавить Pail и IDE Helper",
+      "objective": "Настроить Composer и Rector, добавить Pail и IDE Helper. Команды инструментов разработки доступны в Laravel. Сценарии Composer проверены при интеграции.",
+      "agentRole": "backend_tdd",
+      "executionMode": "writer",
+      "dependsOn": [
+        "TASK-004"
+      ],
+      "ownedPaths": [
+        "backend/.dockerignore",
+        "backend/.gitignore",
+        "backend/composer.json",
+        "backend/composer.lock",
+        "backend/pint.json",
+        "backend/rector.php",
+        "backend/tests/Feature/QualityToolsTest.php"
+      ],
+      "createPaths": [
+        "backend/tests/Feature/QualityToolsTest.php"
+      ],
+      "deletePaths": [],
+      "verificationMode": "tdd",
+      "checks": [
+        {
+          "id": "CHECK-005",
+          "kind": "tdd",
+          "command": "make dev-test-filter filter=QualityToolsTest",
+          "expected": "Команды инструментов разработки доступны в Laravel. Сценарии Composer проверены при интеграции."
+        }
+      ],
+      "skills": [
+        {
+          "id": "laravel-development",
+          "applyAt": [
+            "red",
+            "green",
+            "refactor",
+            "verification"
+          ],
+          "purpose": "Настроить Composer и Rector, добавить Pail и IDE Helper (laravel-development)",
+          "expectedOutcome": "Команды инструментов разработки доступны в Laravel. Сценарии Composer проверены при интеграции."
+        },
+        {
+          "id": "php-best-practices",
+          "applyAt": [
+            "red",
+            "green",
+            "refactor",
+            "verification"
+          ],
+          "purpose": "Настроить Composer и Rector, добавить Pail и IDE Helper (php-best-practices)",
+          "expectedOutcome": "Команды инструментов разработки доступны в Laravel. Сценарии Composer проверены при интеграции."
+        },
+        {
+          "id": "laravel-best-practices",
+          "applyAt": [
+            "red",
+            "green",
+            "refactor",
+            "verification"
+          ],
+          "purpose": "Настроить Composer и Rector, добавить Pail и IDE Helper (laravel-best-practices)",
+          "expectedOutcome": "Команды инструментов разработки доступны в Laravel. Сценарии Composer проверены при интеграции."
+        },
+        {
+          "id": "laravel:tdd-with-pest",
+          "applyAt": [
+            "red",
+            "green",
+            "refactor",
+            "verification"
+          ],
+          "purpose": "Настроить Composer и Rector, добавить Pail и IDE Helper (laravel:tdd-with-pest)",
+          "expectedOutcome": "Команды инструментов разработки доступны в Laravel. Сценарии Composer проверены при интеграции."
+        },
+        {
+          "id": "pest-testing",
+          "applyAt": [
+            "red",
+            "green",
+            "refactor",
+            "verification"
+          ],
+          "purpose": "Настроить Composer и Rector, добавить Pail и IDE Helper (pest-testing)",
+          "expectedOutcome": "Команды инструментов разработки доступны в Laravel. Сценарии Composer проверены при интеграции."
+        },
+        {
+          "id": "laravel-testing",
+          "applyAt": [
+            "red",
+            "green",
+            "refactor",
+            "verification"
+          ],
+          "purpose": "Настроить Composer и Rector, добавить Pail и IDE Helper (laravel-testing)",
+          "expectedOutcome": "Команды инструментов разработки доступны в Laravel. Сценарии Composer проверены при интеграции."
+        },
+        {
+          "id": "laravel:quality-checks",
+          "applyAt": [
+            "red",
+            "green",
+            "refactor",
+            "verification"
+          ],
+          "purpose": "Настроить Composer и Rector, добавить Pail и IDE Helper (laravel:quality-checks)",
+          "expectedOutcome": "Команды инструментов разработки доступны в Laravel. Сценарии Composer проверены при интеграции."
+        },
+        {
+          "id": "ponytail:ponytail",
+          "applyAt": [
+            "red",
+            "green",
+            "refactor",
+            "verification"
+          ],
+          "purpose": "Сохранить минимальный объём сборки.",
+          "expectedOutcome": "Только необходимые зависимости и проверяемое поведение."
+        }
+      ],
+      "requirementIds": [
+        "REQ-001",
+        "REQ-002"
+      ],
+      "acceptanceIds": [
+        "AC-001",
+        "AC-002"
+      ]
+    },
+    {
+      "id": "TASK-006",
+      "stage": "002",
+      "title": "Перенести правила ESLint и скрипты pnpm",
+      "objective": "Перенести правила ESLint и скрипты pnpm. ESLint проверяет границы модулей и сортировку. Публичные импорты доступны.",
+      "agentRole": "frontend_tdd",
+      "executionMode": "writer",
+      "dependsOn": [
+        "TASK-004"
+      ],
+      "ownedPaths": [
+        "frontend/.prettierignore",
+        "frontend/eslint.config.mjs",
+        "frontend/next.config.ts",
+        "frontend/orval.config.ts",
+        "frontend/package.json",
+        "frontend/playwright.config.ts",
+        "frontend/pnpm-lock.yaml",
+        "frontend/src/app/layout.tsx",
+        "frontend/src/app/page.tsx",
+        "frontend/src/shared/api/http.ts",
+        "frontend/src/shared/api/public/health.ts",
+        "frontend/src/shared/lib/utils.ts",
+        "frontend/src/shared/providers/query-provider.tsx",
+        "frontend/src/shared/ui/button.tsx",
+        "frontend/src/zones/dependency-boundary.test.ts",
+        "frontend/src/zones/web/health-status.test.tsx",
+        "frontend/src/zones/web/health-status.tsx",
+        "frontend/src/zones/web/tavern.tsx",
+        "frontend/tests/e2e/health.spec.ts",
+        "frontend/tsconfig.json",
+        "frontend/vitest.config.ts"
+      ],
+      "createPaths": [],
+      "deletePaths": [],
+      "verificationMode": "tdd",
+      "checks": [
+        {
+          "id": "CHECK-006",
+          "kind": "tdd",
+          "command": "make dev-frontend-test-filter files=src/zones/dependency-boundary.test.ts",
+          "expected": "ESLint проверяет границы модулей и сортировку. Публичные импорты доступны."
+        }
+      ],
+      "skills": [
+        {
+          "id": "typescript",
+          "applyAt": [
+            "red",
+            "green",
+            "refactor",
+            "verification"
+          ],
+          "purpose": "Перенести правила ESLint и скрипты pnpm (typescript)",
+          "expectedOutcome": "ESLint проверяет границы модулей и сортировку. Публичные импорты доступны."
+        },
+        {
+          "id": "tdd",
+          "applyAt": [
+            "red",
+            "green",
+            "refactor",
+            "verification"
+          ],
+          "purpose": "Перенести правила ESLint и скрипты pnpm (tdd)",
+          "expectedOutcome": "ESLint проверяет границы модулей и сортировку. Публичные импорты доступны."
+        },
+        {
+          "id": "vercel-react-best-practices",
+          "applyAt": [
+            "red",
+            "green",
+            "refactor",
+            "verification"
+          ],
+          "purpose": "Перенести правила ESLint и скрипты pnpm (vercel-react-best-practices)",
+          "expectedOutcome": "ESLint проверяет границы модулей и сортировку. Публичные импорты доступны."
+        },
+        {
+          "id": "vercel-composition-patterns",
+          "applyAt": [
+            "red",
+            "green",
+            "refactor",
+            "verification"
+          ],
+          "purpose": "Перенести правила ESLint и скрипты pnpm (vercel-composition-patterns)",
+          "expectedOutcome": "ESLint проверяет границы модулей и сортировку. Публичные импорты доступны."
+        },
+        {
+          "id": "ponytail:ponytail",
+          "applyAt": [
+            "red",
+            "green",
+            "refactor",
+            "verification"
+          ],
+          "purpose": "Сохранить минимальный объём сборки.",
+          "expectedOutcome": "Только необходимые зависимости и проверяемое поведение."
+        }
+      ],
+      "requirementIds": [
+        "REQ-003"
+      ],
+      "acceptanceIds": [
+        "AC-003"
+      ]
+    },
+    {
+      "id": "TASK-007",
+      "stage": "002",
+      "title": "Добавить общую команду исправлений",
+      "objective": "Добавить общую команду исправлений. Обе части проекта исправляются в Docker. При повторе нет новых изменений исходников.",
+      "agentRole": "infrastructure",
+      "executionMode": "writer",
+      "dependsOn": [
+        "TASK-004"
+      ],
+      "ownedPaths": [
+        "Makefile"
+      ],
+      "createPaths": [],
+      "deletePaths": [],
+      "verificationMode": "tdd",
+      "checks": [
+        {
+          "id": "CHECK-007",
+          "kind": "tdd",
+          "command": "make fix",
+          "expected": "Обе части проекта исправляются в Docker. При повторе нет новых изменений исходников."
+        }
+      ],
+      "skills": [
+        {
+          "id": "docker",
+          "applyAt": [
+            "red",
+            "green",
+            "refactor",
+            "verification"
+          ],
+          "purpose": "Добавить общую команду исправлений (docker)",
+          "expectedOutcome": "Обе части проекта исправляются в Docker. При повторе нет новых изменений исходников."
+        },
+        {
+          "id": "devops",
+          "applyAt": [
+            "red",
+            "green",
+            "refactor",
+            "verification"
+          ],
+          "purpose": "Добавить общую команду исправлений (devops)",
+          "expectedOutcome": "Обе части проекта исправляются в Docker. При повторе нет новых изменений исходников."
+        },
+        {
+          "id": "bash-defensive-patterns",
+          "applyAt": [
+            "red",
+            "green",
+            "refactor",
+            "verification"
+          ],
+          "purpose": "Добавить общую команду исправлений (bash-defensive-patterns)",
+          "expectedOutcome": "Обе части проекта исправляются в Docker. При повторе нет новых изменений исходников."
+        },
+        {
+          "id": "postgresql-best-practices",
+          "applyAt": [
+            "red",
+            "green",
+            "refactor",
+            "verification"
+          ],
+          "purpose": "Добавить общую команду исправлений (postgresql-best-practices)",
+          "expectedOutcome": "Обе части проекта исправляются в Docker. При повторе нет новых изменений исходников."
+        },
+        {
+          "id": "ponytail:ponytail",
+          "applyAt": [
+            "red",
+            "green",
+            "refactor",
+            "verification"
+          ],
+          "purpose": "Сохранить минимальный объём сборки.",
+          "expectedOutcome": "Только необходимые зависимости и проверяемое поведение."
+        }
+      ],
+      "requirementIds": [
+        "REQ-001",
+        "REQ-002",
+        "REQ-003",
+        "REQ-004",
+        "REQ-005"
+      ],
+      "acceptanceIds": [
+        "AC-001",
+        "AC-002",
+        "AC-003",
+        "AC-004",
+        "AC-005"
+      ]
+    },
+    {
+      "id": "TASK-008",
+      "stage": "005",
+      "title": "Документировать команды и проверить интеграцию",
+      "objective": "Документировать команды и проверить интеграцию. Сборка, проверки обеих частей и контракт проходят без изменений исходников.",
+      "agentRole": "integration",
+      "executionMode": "writer",
+      "dependsOn": [
+        "TASK-005",
+        "TASK-006",
+        "TASK-007"
+      ],
+      "ownedPaths": [
+        "docs/COMMANDS.md",
+        "docs/backend/TESTING.md",
+        "docs/frontend/TESTING.md"
+      ],
+      "createPaths": [],
+      "deletePaths": [],
+      "verificationMode": "inspection",
+      "checks": [
+        {
+          "id": "CHECK-008",
+          "kind": "inspection",
+          "command": "make quality",
+          "expected": "Сборка, проверки обеих частей и контракт проходят без изменений исходников."
+        }
+      ],
+      "skills": [
+        {
+          "id": "secret-scanner",
+          "applyAt": [
+            "verification"
+          ],
+          "purpose": "Документировать команды и проверить интеграцию (secret-scanner)",
+          "expectedOutcome": "Сборка, проверки обеих частей и контракт проходят без изменений исходников."
+        },
+        {
+          "id": "laravel:quality-checks",
+          "applyAt": [
+            "verification"
+          ],
+          "purpose": "Документировать команды и проверить интеграцию (laravel:quality-checks)",
+          "expectedOutcome": "Сборка, проверки обеих частей и контракт проходят без изменений исходников."
+        },
+        {
+          "id": "ponytail:ponytail",
+          "applyAt": [
+            "verification"
+          ],
+          "purpose": "Сохранить минимальный объём сборки.",
+          "expectedOutcome": "Только необходимые зависимости и проверяемое поведение."
+        }
+      ],
+      "requirementIds": [
+        "REQ-001",
+        "REQ-002",
+        "REQ-003",
+        "REQ-004",
+        "REQ-005"
+      ],
+      "acceptanceIds": [
+        "AC-001",
+        "AC-002",
+        "AC-003",
+        "AC-004",
+        "AC-005"
+      ]
+    },
+    {
+      "id": "TASK-009",
+      "stage": "007",
+      "title": "Передать результаты",
+      "objective": "Передать результаты. Пакеты и доказательства согласованы.",
+      "agentRole": "orchestrator",
+      "executionMode": "orchestrator",
+      "dependsOn": [
+        "TASK-008"
+      ],
+      "ownedPaths": [],
+      "createPaths": [],
+      "deletePaths": [],
+      "verificationMode": "inspection",
+      "checks": [
+        {
+          "id": "CHECK-009",
+          "kind": "inspection",
+          "command": "make dev-plan-check-all",
+          "expected": "Пакеты и доказательства согласованы."
+        }
+      ],
+      "skills": [
+        {
+          "id": "writing-plans",
+          "applyAt": [
+            "handoff"
+          ],
+          "purpose": "Передать результаты (writing-plans)",
+          "expectedOutcome": "Пакеты и доказательства согласованы."
+        },
+        {
+          "id": "ponytail:ponytail",
+          "applyAt": [
+            "handoff"
+          ],
+          "purpose": "Сохранить минимальный объём сборки.",
+          "expectedOutcome": "Только необходимые зависимости и проверяемое поведение."
+        }
+      ],
+      "requirementIds": [
+        "REQ-005"
+      ],
+      "acceptanceIds": [
+        "AC-005"
+      ]
+    }
+  ],
+  "gates": [
+    {
+      "id": "GATE-PRECOMMIT",
+      "stage": "005",
+      "command": "make pre-commit"
+    },
+    {
+      "id": "GATE-QUALITY",
+      "stage": "005",
+      "command": "make quality"
+    }
+  ],
+  "reviewAxes": [
+    {
+      "id": "REV-SECURITY-PRIVACY-DATA",
+      "title": "Security / Privacy / Data / PostgreSQL",
+      "skills": [
+        {
+          "id": "code-review",
+          "applyAt": [
+            "review"
+          ],
+          "purpose": "Проверить снимок по направлению SECURITY-PRIVACY-DATA (code-review)",
+          "expectedOutcome": "Заключение с уровнем риска и основаниями."
+        },
+        {
+          "id": "ponytail:ponytail-review",
+          "applyAt": [
+            "review"
+          ],
+          "purpose": "Проверить снимок по направлению SECURITY-PRIVACY-DATA (ponytail:ponytail-review)",
+          "expectedOutcome": "Заключение с уровнем риска и основаниями."
+        },
+        {
+          "id": "ponytail:ponytail",
+          "applyAt": [
+            "review"
+          ],
+          "purpose": "Сохранить минимальный объём сборки.",
+          "expectedOutcome": "Только необходимые зависимости и проверяемое поведение."
+        }
+      ]
+    },
+    {
+      "id": "REV-ARCHITECTURE-API-PONYTAIL",
+      "title": "Architecture / API / Ponytail",
+      "skills": [
+        {
+          "id": "code-review",
+          "applyAt": [
+            "review"
+          ],
+          "purpose": "Проверить снимок по направлению ARCHITECTURE-API-PONYTAIL (code-review)",
+          "expectedOutcome": "Заключение с уровнем риска и основаниями."
+        },
+        {
+          "id": "ponytail:ponytail-review",
+          "applyAt": [
+            "review"
+          ],
+          "purpose": "Проверить снимок по направлению ARCHITECTURE-API-PONYTAIL (ponytail:ponytail-review)",
+          "expectedOutcome": "Заключение с уровнем риска и основаниями."
+        },
+        {
+          "id": "ponytail:ponytail",
+          "applyAt": [
+            "review"
+          ],
+          "purpose": "Сохранить минимальный объём сборки.",
+          "expectedOutcome": "Только необходимые зависимости и проверяемое поведение."
+        }
+      ]
+    },
+    {
+      "id": "REV-SPEC-TDD-UX-A11Y",
+      "title": "Spec / TDD / UX / a11y",
+      "skills": [
+        {
+          "id": "code-review",
+          "applyAt": [
+            "review"
+          ],
+          "purpose": "Проверить снимок по направлению SPEC-TDD-UX-A11Y (code-review)",
+          "expectedOutcome": "Заключение с уровнем риска и основаниями."
+        },
+        {
+          "id": "ponytail:ponytail-review",
+          "applyAt": [
+            "review"
+          ],
+          "purpose": "Проверить снимок по направлению SPEC-TDD-UX-A11Y (ponytail:ponytail-review)",
+          "expectedOutcome": "Заключение с уровнем риска и основаниями."
+        },
+        {
+          "id": "ponytail:ponytail",
+          "applyAt": [
+            "review"
+          ],
+          "purpose": "Сохранить минимальный объём сборки.",
+          "expectedOutcome": "Только необходимые зависимости и проверяемое поведение."
+        }
+      ]
+    }
+  ]
+}

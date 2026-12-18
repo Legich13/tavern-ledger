@@ -1,0 +1,168 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+mode=${1:?missing test mode}
+shift
+project="tavern-$mode-$$"
+case "$mode" in
+  pest) file=docker-compose.test.yml ;;
+  e2e|precommit) file=docker-compose.yml ;;
+  *) echo "Unexpected test mode" >&2; exit 2 ;;
+esac
+unset APP_KEY DB_PASSWORD CORS_ALLOWED_ORIGINS
+export TAVERN_PORT=0
+compose=(docker compose --env-file /dev/null -p "$project" -f "$file")
+workspace=
+blocker=
+cleanup() {
+  if [[ -n $blocker ]]; then docker stop -t 1 "$blocker" >/dev/null || true; fi
+  "${compose[@]}" down --volumes --remove-orphans
+  if [[ -n $workspace ]]; then rm -rf "$workspace"; fi
+}
+trap cleanup EXIT
+
+if [[ $mode == pest ]]; then
+  "${compose[@]}" up -d --wait postgres
+  docker run --rm --network "${project}_default" -v "$PWD/backend:/app" \
+    -e APP_ENV=testing -e SESSION_DRIVER=array \
+    -e DB_CONNECTION=pgsql -e DB_DATABASE=tavern_testing -e DB_HOST=postgres -e DB_USERNAME=tester \
+    tavern-tools:local vendor/bin/pest --colors=never "$@"
+  exit
+fi
+
+if [[ $mode == e2e ]]; then
+  "${compose[@]}" up --build -d --wait --wait-timeout 120
+  docker build --target e2e -t tavern-web:e2e frontend
+  docker run --rm --network "${project}_default" -e PLAYWRIGHT_BASE_URL=http://gateway \
+    tavern-web:e2e node node_modules/@playwright/test/cli.js test --workers=2
+  exit
+fi
+
+# This project is disposable. Exercise cold start, persistence and loss of the DB.
+# Give init its own project, template and working directory, even with a live dev stack.
+workspace=$(mktemp -d "${TMPDIR:-/tmp}/tavern init.XXXXXXXX")
+cp Makefile "$file" "$workspace/"
+for dir in backend frontend infra scripts; do ln -s "$PWD/$dir" "$workspace/$dir"; done
+mkdir -p "$workspace/Program Files/Git/bin"
+ln -s /bin/sh "$workspace/Program Files/Git/bin/sh.exe"
+unset MAKEFLAGS MAKEOVERRIDES MFLAGS
+if ! make -n OS=Windows_NT "ProgramFiles=$workspace/Program Files" init | grep -Fq 'Git/bin/sh.exe" scripts/init'; then
+  echo 'Windows Make did not find Git sh in Program Files' >&2
+  exit 1
+fi
+blocker=$(docker run -d --rm -p 127.0.0.1::80 node:24-alpine sleep 900)
+busy=$(docker port "$blocker" 80/tcp)
+sed "s/^TAVERN_PORT=.*/TAVERN_PORT=${busy##*:}/" .env.example | awk '{ printf "%s\r\n", $0 }' > "$workspace/.env.example"
+cd "$workspace"
+unset TAVERN_PORT COMPOSE_ENV_FILES COMPOSE_DISABLE_ENV_FILE
+export COMPOSE_PROJECT_NAME="$project" COMPOSE_FILE="$file" TAVERN_WAIT_TIMEOUT=120
+compose=(docker compose -p "$project" -f "$file")
+if DOCKER_CONTEXT= DOCKER_HOST=unix:///nonexistent-tavern.sock make init > failed 2>&1; then
+  echo 'Init unexpectedly succeeded without Docker' >&2
+  exit 1
+fi
+[[ ! -e .env ]] && ! grep -q 'УСПЕШНО' failed || exit 1
+grep -q 'docker compose version' failed
+init() {
+  if ! make "$@" init > summary 2> errors; then
+    tail -n 15 errors >&2
+    exit 1
+  fi
+  local address port path
+  address=$("${compose[@]}" port gateway 80)
+  port=${address##*:}
+  [[ $address == 127.0.0.1:* && $address != "$busy" && $port != 0 ]]
+  grep -Fxq "TAVERN_PORT=$port" .env
+  origin="http://localhost:$port"
+  [[ $("${compose[@]}" exec -T backend printenv APP_URL) == "$origin" ]]
+  awk '{ print $NF }' summary > links
+  for path in / /scalar /api/docs/openapi.json /up /api/health /api/v1/adventurers /api/v1/menu; do
+    grep -Fxq "$origin$path" links
+  done
+  for path in 'POST /api/v1/orders' 'POST /api/v1/adventurers/{id}/loot' \
+    "$address" frontend:3000 backend:9000 postgres:5432 credentials migrate 'make dev-status'; do
+    grep -Fq "$path" summary
+  done
+  [[ $(grep -c '✓ Healthy' summary) == 4 && $(grep -c '✓ Completed' summary) == 2 ]]
+  cat summary errors | "${compose[@]}" exec -T backend sh -ec '
+    output=$(cat)
+    for file in /keys/app.key /db-keys/password; do
+      test -s "$file"
+      if printf "%s\n" "$output" | grep -Ff "$file" >/dev/null; then
+        echo "Secret in init output" >&2
+        exit 1
+      else
+        test "$?" = 1
+      fi
+    done'
+  echo 'Init, saved port, service summary and links OK'
+}
+db() {
+  "${compose[@]}" exec -T postgres psql -v ON_ERROR_STOP=1 -U tavern -d tavern -Atc "$1"
+}
+key_hash() {
+  "${compose[@]}" exec -T backend sha256sum /keys/app.key /db-keys/password
+}
+probe() {
+  docker run --rm --network "${project}_default" node:24-alpine node -e '
+    const origin=process.argv[4]
+    fetch("http://gateway"+process.argv[1],{headers:origin?{Origin:origin}:{}}).then(async r=>{
+      if(origin && r.headers.get("access-control-allow-origin")!==origin) throw Error("Incorrect CORS origin")
+      const body=await r.text()
+      if(r.status!==Number(process.argv[2]) || !body.includes(process.argv[3])) throw Error("Unexpected response: "+r.status)
+    })' "$@"
+}
+purchase() {
+  docker run --rm --network "${project}_default" node:24-alpine node --input-type=module -e '
+    const response = await fetch("http://gateway/api/v1/orders", {
+      method: "POST",
+      headers: {"Content-Type": "application/json", Accept: "application/json"},
+      body: JSON.stringify({
+        idempotency_key: "restart-probe", adventurer_id: 2, item_id: 1, quantity: 3
+      }),
+      signal: AbortSignal.timeout(10000)
+    })
+    if (response.status !== 200) throw Error("Unexpected purchase status: " + response.status)
+    const receipt = await response.json()
+    console.log(JSON.stringify([receipt.status, receipt.total_gp]))'
+}
+balance_and_stock() {
+  db 'SELECT gold_pieces, stock FROM adventurers CROSS JOIN items WHERE adventurers.id = 2 AND items.id = 1'
+}
+init OS=Windows_NT "ProgramFiles=$workspace/Program Files"
+printf '\n# Preserve my settings\n' >> .env
+cp .env saved-env
+probe / 200 'Бехолдера'
+probe /up 200 'html'
+probe /api/v1/adventurers 200 'gold_pieces'
+probe /api/v1/menu 200 'price_gp'
+[[ $(db 'SELECT COUNT(*) FROM adventurers') == 3 && $(db 'SELECT COUNT(*) FROM items') == 4 ]]
+probe /api/health 200 '{"status":"ok"}' "$origin"
+probe /scalar 200 'Scalar.createApiReference'
+probe /scalar.js 200 'Scalar'
+probe /api/docs/openapi.json 200 '/health'
+key=$(key_hash)
+[[ $("${compose[@]}" exec -T backend stat -c '%a:%s' /db-keys/password) == 600:64 ]]
+db 'CREATE TABLE restart_probe (id integer); INSERT INTO restart_probe VALUES (42)'
+[[ $(balance_and_stock) == '120|12' ]]
+receipt=$(purchase)
+totals=$(balance_and_stock)
+[[ $receipt == '["paid",30]' && $totals == '90|9' ]]
+"${compose[@]}" down
+init
+cmp .env saved-env
+[[ $(db 'SELECT id FROM restart_probe') == 42 && $(key_hash) == "$key" ]]
+# Check before replay too, so a reset followed by a second charge cannot pass.
+[[ $(balance_and_stock) == "$totals" ]]
+replay=$(purchase)
+[[ $replay == "$receipt" && $(balance_and_stock) == "$totals" ]]
+"${compose[@]}" stop postgres
+probe /api/health 503 '{"status":"unavailable"}'
+if make init TAVERN_PORT=0 > failed 2>&1; then
+  echo 'Init accepted APP_URL with port zero' >&2
+  exit 1
+fi
+grep -q 'TAVERN_PORT от 1 до 65535' failed
+if grep -q 'УСПЕШНО' failed; then exit 1; fi
+cmp .env saved-env
+echo 'Fresh stack, routes, persisted key and data, purchase replay, unavailable DB OK'

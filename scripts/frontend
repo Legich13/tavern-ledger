@@ -1,0 +1,4 @@
+#!/usr/bin/env bash
+set -euo pipefail
+# The dev stage already contains the current sources and its frozen dependencies.
+docker run --rm tavern-web:dev "$@"

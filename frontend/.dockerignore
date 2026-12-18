@@ -1,0 +1,10 @@
+node_modules
+.next
+.pnpm-store
+.env*
+next-env.d.ts
+*.tsbuildinfo
+*.log
+playwright-report
+test-results
+src/shared/api/.generated-check

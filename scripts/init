@@ -1,0 +1,155 @@
+#!/bin/sh
+set -eu
+
+# В PowerShell оболочка Git for Windows запускается без профиля.
+if [ "${OS:-}" = Windows_NT ]; then PATH="/usr/bin:$PATH"; fi
+
+# Убираем CR из ответа Windows CLI, сохраняя код выхода Docker.
+docker_output() {
+    value=$(docker "$@") || return $?
+    printf '%s\n' "$value" | tr -d '\r'
+}
+
+green='' red='' reset=''
+if [ -t 1 ] && [ -z "${NO_COLOR:-}" ]; then
+    green=$(printf '\033[32m')
+    red=$(printf '\033[31m')
+    reset=$(printf '\033[0m')
+fi
+
+probe='' tmp=''
+step='проверка Docker и Compose v2'
+hint='Запустите Docker и проверьте docker compose version.'
+release_port() {
+    if [ -n "$probe" ]; then
+        docker stop -t 1 "$probe" >/dev/null 2>&1 || true
+        probe=''
+    fi
+}
+
+# Docker Desktop может запустить контейнер без публикации занятого порта.
+check_port() {
+    probe=$(docker_output run --rm -d -p "127.0.0.1:$1:80" node:24-alpine sleep 30) || return 1
+    address=$(docker_output port "$probe" 80/tcp) || return 1
+    port=${address##*:}
+    [ -n "$port" ] && [ "$port" != 0 ] || return 1
+}
+
+cleanup() {
+    result=$?
+    release_port
+    if [ -n "$tmp" ]; then rm -f "$tmp"; fi
+    if [ "$result" -ne 0 ]; then
+        printf '%sОшибка запуска (%s).%s %s\n' "$red" "$step" "$reset" "$hint" >&2
+    fi
+}
+trap cleanup EXIT
+trap 'exit 1' INT TERM HUP
+
+docker compose version >/dev/null
+docker info >/dev/null
+
+step='подготовка .env'
+hint='Проверьте .env.example, права на каталог и TAVERN_PORT.'
+env_status='сохранён'
+if [ ! -e .env ]; then
+    port=${TAVERN_PORT:-}
+    if [ -z "$port" ]; then
+        # Проект мог быть запущен через dev-up до создания .env.
+        current=$(docker_output compose port gateway 80 2>/dev/null || true)
+        case "$current" in 127.0.0.1:*) port=${current##*:} ;; esac
+    fi
+    if [ -z "$port" ]; then
+        port=$(tr -d '\r' < .env.example | sed -n 's/^TAVERN_PORT=//p')
+        printf 'Проверяю доступность порта %s через Docker…\n' "$port"
+        if ! check_port "$port" 2>/dev/null; then
+            release_port
+            check_port ''
+            printf 'Выбран свободный порт %s.\n' "$port"
+        fi
+        release_port
+    fi
+    case "$port" in ''|*[!0-9]*) exit 1 ;; esac
+    [ "$port" -gt 0 ] && [ "$port" -le 65535 ] || exit 1
+    tmp=$(mktemp .env.XXXXXXXX)
+    tr -d '\r' < .env.example | sed "s/^TAVERN_PORT=.*/TAVERN_PORT=$port/" > "$tmp"
+    grep -Fxq "TAVERN_PORT=$port" "$tmp"
+    (umask 077; set -C; cat "$tmp" > .env)
+    env_status='создан'
+fi
+
+step='сборка, миграции и запуск'
+hint='Выполните make dev-status. Проверьте TAVERN_PORT и docker compose logs --tail=60.'
+make dev-up
+
+step='получение порта gateway'
+address=$(docker_output compose port gateway 80)
+port=${address##*:}
+case "$port" in ''|0|*[!0-9]*) echo "Некорректный порт шлюза: $address" >&2; exit 1 ;; esac
+url="http://localhost:$port"
+step='сверка адресов Laravel и шлюза'
+app_url=$(docker_output compose exec -T backend printenv APP_URL)
+if [ "$app_url" != "$url" ]; then
+    hint='Задайте TAVERN_PORT от 1 до 65535 в .env или окружении и повторите make init.'
+    exit 1
+fi
+step='получение статусов Docker'
+states=$(docker_output compose ps -a --format '{{.Service}} {{.State}} {{if .Health}}{{.Health}}{{else}}{{.ExitCode}}{{end}}')
+for service in gateway frontend backend postgres; do
+    step="проверка готовности $service"
+    printf '%s\n' "$states" | grep -Fxq "$service running healthy"
+done
+for service in credentials migrate; do
+    step="проверка завершения $service"
+    printf '%s\n' "$states" | grep -Fxq "$service exited 0"
+done
+
+cat <<SUMMARY
+
+==========================================================
+  ${green}ТАВЕРНА — ПРОЕКТ УСПЕШНО ЗАПУЩЕН${reset}
+==========================================================
+
+  ОКРУЖЕНИЕ
+  ${green}✓${reset} .env $env_status
+  ${green}✓${reset} Зависимости установлены
+  ${green}✓${reset} Ключ приложения подготовлен
+  ${green}✓${reset} Миграции выполнены
+  ${green}✓${reset} База данных готова
+
+  ПРИЛОЖЕНИЕ
+  Касса          $url/
+
+  ДОКУМЕНТАЦИЯ
+  Scalar         $url/scalar
+  OpenAPI        $url/api/docs/openapi.json
+
+  ПРОВЕРКИ ДОСТУПНОСТИ
+  Laravel        $url/up
+  API + БД       $url/api/health
+
+  API
+  Герои          $url/api/v1/adventurers
+  Меню           $url/api/v1/menu
+  Покупка        POST /api/v1/orders
+  Сдача лута     POST /api/v1/adventurers/{id}/loot
+
+  СЕРВИСЫ
+  Nginx          $address → gateway:80   ${green}✓ Healthy${reset}
+  Внутри Docker
+  Next.js        frontend:3000           ${green}✓ Healthy${reset}
+  Laravel        backend:9000            ${green}✓ Healthy${reset}
+  PostgreSQL     postgres:5432           ${green}✓ Healthy${reset}
+  credentials                            ${green}✓ Completed${reset}
+  migrate                                ${green}✓ Completed${reset}
+
+  ПОЛЕЗНЫЕ КОМАНДЫ
+  make init              Повторный запуск
+  make dev-status        Состояние контейнеров
+  make dev-down          Остановить проект
+  make test              Запустить тесты
+  make dev-frontend-e2e  Браузерные тесты
+  make quality           Проверить качество кода
+  make pre-commit        Интеграционная проверка
+==========================================================
+SUMMARY

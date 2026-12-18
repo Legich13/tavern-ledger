@@ -1,0 +1,8 @@
+db3490c3832eb47c57175d35557100177cc34d50418b242ec9d2373675b5e7bb  .env.example
+dcb0a8e84f6fe3afd56245e285ab424a4f65b0ab46325612249626ed25674b15  README.md
+MISSING  backend/config/cors.php
+MISSING  backend/tests/Feature/CorsTest.php
+4ec86ad9215d618f4b7538efc21fabc3c44b0d19d82ea92f9795645a3dce6453  docker-compose.yml
+eddd0bb42e94535d9188ec770ca5e9e569dd62f7d5026723932ccdd6c928d1eb  docs/INFRASTRUCTURE.md
+737baec99214ffead72b8d10a82fbada569d6be5b3cbd6142e93028a69ce6ed7  scripts/check-stack
+d3af604648edda5d489f746668303081f376555402f937ce787a7d969d119a93  scripts/test-stack

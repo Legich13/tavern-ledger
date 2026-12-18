@@ -1,0 +1,16 @@
+.env*
+auth.json
+_ide_helper*.php
+.phpstorm.meta.php
+storage/pail
+storage/*.key
+vendor
+node_modules
+storage/logs/*
+bootstrap/cache/*.php
+.phpunit*
+.phpstan*
+tests
+phpunit.xml
+.orval-openapi.*
+storage/framework/views/*.php

@@ -1,0 +1,1647 @@
+{
+  "protocolVersion": "FAST_STRICT/2",
+  "planId": "tavern-accounting-v2-fast-tdd",
+  "slug": "tavern-accounting-v2",
+  "revision": 2,
+  "supersedes": "tavern-accounting-fast-tdd",
+  "title": "Покупки и сдача лута в таверне «У Одноглазого Бехолдера»",
+  "goal": "Дать трактирщику одну страницу для продажи товаров и пополнения кошелька героя с защитой от гонок и повторных запросов.",
+  "createdAt": "2026-12-17T15:26:45Z",
+  "architecture": {
+    "path": "ARCHITECTURE.md",
+    "sha256": "215d33520c00c82d9ac37a86d07e00f35697ee31523a4b102a5c784edb3306d2",
+    "ruleIds": [
+      "ARCH-API-001",
+      "ARCH-API-002",
+      "ARCH-BE-001",
+      "ARCH-BE-007",
+      "ARCH-BE-011",
+      "ARCH-BE-017",
+      "ARCH-FE-001",
+      "ARCH-FE-007",
+      "ARCH-MOD-001",
+      "ARCH-MOD-002",
+      "ARCH-OPS-001",
+      "ARCH-PLAN-001",
+      "ARCH-PLAN-003",
+      "ARCH-PLAN-005",
+      "ARCH-PLAN-006"
+    ]
+  },
+  "protocol": {
+    "path": "plan/FAST_STRICT_V2.md",
+    "sha256": "e11c0efe9db74953905f04b964f3ee3be9cd5ba4ab7714650d9a6a3dcaccd10f"
+  },
+  "scope": {
+    "in": [
+      "Четыре операции Laravel, миграция PostgreSQL, демоданные и сохранение результата команд.",
+      "Касса на главной странице, контракт, клиент и проверки через шлюз.",
+      "Тесты конкурентности и повторов, инструкции по запуску и передача исходников.",
+      "Сохранение настроенных на этапе 1.1 проверок PHP, TypeScript и архитектурных границ при добавлении кассы."
+    ],
+    "out": [
+      "Изменения архитектуры и протокола, закрытых пакетов сборки и качества, конфигурации GitLab CI, Git-хуков и целей Makefile.",
+      "Управление каталогом, авторизация, история заказов в интерфейсе и хранение запроса после перезагрузки страницы.",
+      "Индексация файлов Git, коммиты, отправка изменений и внешняя публикация без отдельного поручения."
+    ]
+  },
+  "requirements": [
+    {
+      "id": "REQ-001",
+      "type": "constraint",
+      "statement": "Развернуть демоданные за один запуск Docker и сохранить изменения при перезапуске.",
+      "acceptance": [
+        {
+          "id": "AC-001",
+          "statement": "При make dev-up миграция PostgreSQL однократно создаёт adventurers, items и operations. В БД разрешены только fighter, wizard, rogue и potion, scroll, gear. Баланс и запас неотрицательны, цена положительна."
+        },
+        {
+          "id": "AC-002",
+          "statement": "Демо включает все классы и категории. У мага и плута по меньшей мере 30 gp у каждого. На складе есть свиток, снаряжение и два разных зелья по 11 gp с запасом минимум по 4 шт. В Playwright маг покупает первое зелье на desktop, плут — второе на mobile. Воин в обоих проектах только пытается купить свиток."
+        },
+        {
+          "id": "AC-003",
+          "statement": "На GATE-PRECOMMIT в одноразовом проекте make pre-commit после перезапуска прежний ключ возвращает исходный чек. Баланс и остаток совпадают с состоянием после первой покупки. Рабочие тома не затронуты."
+        }
+      ]
+    },
+    {
+      "id": "REQ-002",
+      "type": "functional",
+      "statement": "Показать героев и доступные товары через API.",
+      "acceptance": [
+        {
+          "id": "AC-004",
+          "statement": "GET /api/v1/adventurers возвращает 200 и массив data с полями id, name, character_class, gold_pieces для каждого героя."
+        },
+        {
+          "id": "AC-005",
+          "statement": "GET /api/v1/menu возвращает 200 и массив data с полями id, name, category, price_gp, stock только при stock > 0. Пустой склад даёт пустой массив."
+        }
+      ]
+    },
+    {
+      "id": "REQ-003",
+      "type": "functional",
+      "statement": "Валидировать ввод обеих команд и пополнять баланс выбранного героя.",
+      "acceptance": [
+        {
+          "id": "AC-006",
+          "statement": "POST /api/v1/orders принимает JSON с idempotency_key, adventurer_id, item_id, quantity. POST /api/v1/adventurers/{id}/loot принимает idempotency_key и gold_earned. Оба запроса требуют непустой строковый ключ."
+        },
+        {
+          "id": "AC-007",
+          "statement": "Пропуск обязательных полей, пустой ключ, ноль, отрицательные и дробные числа, строки и числа вне безопасного диапазона в числовых полях JSON дают 422. Для отсутствующего героя или товара вернуть 404."
+        },
+        {
+          "id": "AC-008",
+          "statement": "При gold_earned > 0 лут начисляется однократно. HTTP 200 содержит adventurer_id и новый gold_pieces. Начисление за пределами безопасных целых JavaScript возвращает 422 без изменения баланса."
+        }
+      ]
+    },
+    {
+      "id": "REQ-004",
+      "type": "functional",
+      "statement": "Применить правила покупки в порядке из ТЗ и выдать чек.",
+      "acceptance": [
+        {
+          "id": "AC-009",
+          "statement": "При stock < quantity вернуть 409 с code=out_of_stock, в том числе при запрещённом классе. При достаточном остатке scroll доступен только wizard. Для fighter и rogue вернуть 403 с code=cannot_read_magic даже при нехватке золота."
+        },
+        {
+          "id": "AC-010",
+          "statement": "Для quantity от 1 до 2 итог равен S = price_gp × quantity. Для quantity ≥ 3 скидка 10 % на всю партию даёт S − floor(S / 10) целочисленно. Две единицы по 11 gp стоят 22 gp, три стоят 30 gp. Исключить переполнение при умножении и потери точности в предпросмотре."
+        },
+        {
+          "id": "AC-011",
+          "statement": "Если gold_pieces меньше итога, вернуть 400 с code=not_enough_gold. При любом бизнес-отказе сохранить баланс и остаток. При точном равенстве списать до нуля."
+        },
+        {
+          "id": "AC-012",
+          "statement": "Успешная покупка в одной транзакции уменьшает баланс на сумму чека и запас на quantity. HTTP 200 содержит status=paid и total_gp. Проверить покупку свитка магом."
+        }
+      ]
+    },
+    {
+      "id": "REQ-005",
+      "type": "non_functional",
+      "statement": "Воспроизводить первоначальный результат при повторе обеих команд.",
+      "acceptance": [
+        {
+          "id": "AC-013",
+          "statement": "Уникальный idempotency_key общий для обеих команд. Сохранить отпечаток операции, героя и аргументов, HTTP-статус и JSON. Идентичный повтор после других операций возвращает прежний чек или прежний ответ пополнения без изменения данных."
+        },
+        {
+          "id": "AC-014",
+          "statement": "Изменение вида команды, героя либо параметров при занятом ключе возвращает 409 с code=idempotency_conflict. Первоначальная запись, остаток и баланс сохраняются."
+        },
+        {
+          "id": "AC-015",
+          "statement": "Сохранить каждый бизнес-отказ. После сдачи лута старый ключ воспроизводит not_enough_gold, а новая покупка с новым ключом проверяет актуальные данные."
+        },
+        {
+          "id": "AC-016",
+          "statement": "Невалидный ввод не занимает ключ. Техническая ошибка после начала записи откатывает всю транзакцию вместе с резервом ключа. Повтор после устранения сбоя выполняет операцию один раз."
+        }
+      ]
+    },
+    {
+      "id": "REQ-006",
+      "type": "non_functional",
+      "statement": "Исключить двойные изменения при одновременных запросах.",
+      "acceptance": [
+        {
+          "id": "AC-017",
+          "statement": "Два героя с разными ключами претендуют на последнюю единицу. Один получает paid, другой 409 out_of_stock. Проверить нулевой остаток и одно списание."
+        },
+        {
+          "id": "AC-018",
+          "statement": "Два заказа одного героя на разные товары с деньгами на один заказ дают один paid и один 400 not_enough_gold. Изменён запас только купленного товара, баланс неотрицателен."
+        },
+        {
+          "id": "AC-019",
+          "statement": "Параллельные дубли покупки и лута с одинаковым ключом внутри каждой пары получают одинаковые статусы и тела. Изменения золота и товара применены по одному разу."
+        }
+      ]
+    },
+    {
+      "id": "REQ-007",
+      "type": "functional",
+      "statement": "Обслужить героя на одной странице в существующем стиле таверны.",
+      "acceptance": [
+        {
+          "id": "AC-020",
+          "statement": "Показывать загрузку обоих списков и возможность повторить чтение при сбое. Выбор героя показывает имя, класс и баланс. Меню показывает название, категорию, цену за единицу и остаток. При пустом складе показать сообщение и оставить сдачу лута доступной."
+        },
+        {
+          "id": "AC-021",
+          "statement": "Выбрать товар, ввести целое количество от 1, увидеть стоимость со скидкой и округлением до отправки. После покупки показать сумму чека из ответа сервера, обновить меню и баланс без перезагрузки, снять выбор исчезнувшего товара."
+        },
+        {
+          "id": "AC-022",
+          "statement": "Формы отклоняют некорректные числа. Сдача положительного целого количества gp обновляет баланс. Повторная отправка заблокирована до завершения операции."
+        },
+        {
+          "id": "AC-023",
+          "statement": "Показать понятные русские сообщения для out_of_stock, cannot_read_magic и not_enough_gold. При out_of_stock перечитать меню. Воин может отправить запрос на покупку свитка и увидеть отказ сервера."
+        }
+      ]
+    },
+    {
+      "id": "REQ-008",
+      "type": "functional",
+      "statement": "Дать трактирщику безопасно повторить запрос после потери ответа.",
+      "acceptance": [
+        {
+          "id": "AC-024",
+          "statement": "Для каждой новой операции создать новый ключ через crypto.getRandomValues. После сетевого сбоя без ответа до перезагрузки хранить неизменяемые URL, тело и ключ только в памяти страницы. Явная кнопка повтора отправляет исходную покупку или лут даже после изменения выбора."
+        },
+        {
+          "id": "AC-025",
+          "statement": "После подтверждённой операции сохранить результат при сбое обновления списков. Повторить только GET без второго POST."
+        }
+      ]
+    },
+    {
+      "id": "REQ-009",
+      "type": "constraint",
+      "statement": "Сохранить границы приложений и воспроизводимый контракт.",
+      "acceptance": [
+        {
+          "id": "AC-026",
+          "statement": "Тонкие контроллеры Laravel используют Service для чтения, FormRequest и Action для команд, API Resource для ответа. SQL принадлежит предметным репозиториям с исключениями ARCH-BE-011. Записи между слоями передаются через final readonly классы с суффиксом DTO в каталоге DTO."
+        },
+        {
+          "id": "AC-027",
+          "statement": "Scramble экспортирует без БД четыре операции /v1 с уникальными operationId, полями, статусами и кодами ошибок. Scalar показывает ту же схему. Orval воспроизводит клиент без ручной правки и двойного префикса /api."
+        },
+        {
+          "id": "AC-028",
+          "statement": "Серверная страница Next.js подключает интерактивную кассу в зоне web. Формы используют React Hook Form и Zod, запросы идут через shared/api/public и TanStack Query. Строгая типизация и границы импортов сохранены."
+        },
+        {
+          "id": "AC-029",
+          "statement": "Сохранить оформление таверны, заголовок, компактный блок диагностики и ссылку Scalar. Проверить /api/health при 200 и 503, ручной повтор с клавиатуры, локальный справочник и отсутствие горизонтальной прокрутки."
+        }
+      ]
+    },
+    {
+      "id": "REQ-010",
+      "type": "non_functional",
+      "statement": "Автоматизировать приёмку на изолированных стендах.",
+      "acceptance": [
+        {
+          "id": "AC-030",
+          "statement": "Проверки Pest выполняются по-русски на tavern_testing. Стандартные тесты используют RefreshDatabase. Гонки подтверждают перекрытие запросов с отдельными соединениями и зафиксированными данными."
+        },
+        {
+          "id": "AC-031",
+          "statement": "Vitest с Testing Library и MSW проверяет состояния и повторы. Playwright через шлюз проверяет покупку трёх единиц за 30 gp и уменьшение баланса и остатка. На desktop маг покупает первое зелье, на mobile плут покупает второе. В обоих проектах воин только пытается купить свиток. Проверить сообщение об отказе, неизменность баланса воина и запаса свитка."
+        }
+      ]
+    },
+    {
+      "id": "REQ-011",
+      "type": "constraint",
+      "statement": "Подготовить воспроизводимую передачу по FAST_STRICT/2.",
+      "acceptance": [
+        {
+          "id": "AC-032",
+          "statement": "Три независимых анализа, точные проверки, владельцы и навыки зафиксированы. Манифест до первой правки покрывает все ownedPaths, MISSING совпадает с createPaths."
+        },
+        {
+          "id": "AC-033",
+          "statement": "README содержит make dev-up, http://localhost:8088, команды тестов и примеры проверки. Сверить .env.example, инструкции, исходники, тесты и отсутствие секретов, сырых логов и персональных путей. Публикация ссылки на Git возможна только по отдельному поручению."
+        },
+        {
+          "id": "AC-034",
+          "statement": "Для каждого CHECK режима tdd или contract подтверждены RED, GREEN и QA одной командой. Для итогового манифеста успешны make quality, затем make pre-commit. Три независимых ревью одного снимка дают go с b0=0 и b1=0. Все задачи имеют handoff, нет блокировок и активных исполнителей. Каждая попытка, включая промежуточный сбой, имеет собственный ID, документ и строку журнала."
+        }
+      ]
+    }
+  ],
+  "tasks": [
+    {
+      "id": "TASK-001",
+      "stage": "000",
+      "title": "Сверить предметные сценарии с ТЗ",
+      "objective": "Сверить ТЗ и решения по кассе с завершёнными этапами сборки и качества. Отделить проверенные инструменты от предстоящих сценариев покупки, лута и повторов.",
+      "agentRole": "business_system",
+      "executionMode": "read_only_subagent",
+      "dependsOn": [],
+      "ownedPaths": [],
+      "createPaths": [],
+      "deletePaths": [],
+      "verificationMode": "inspection",
+      "checks": [
+        {
+          "id": "CHECK-001",
+          "kind": "inspection",
+          "command": "Сверка предметных сценариев и решений с ТЗ после этапа 1.1",
+          "expected": "Определены недостающие сценарии и проверяемые бизнес-правила."
+        }
+      ],
+      "skills": [
+        {
+          "id": "ponytail:ponytail",
+          "applyAt": [
+            "analysis"
+          ],
+          "purpose": "ограничить объём ТЗ",
+          "expectedOutcome": "список необходимого"
+        },
+        {
+          "id": "domain-modeling",
+          "applyAt": [
+            "analysis"
+          ],
+          "purpose": "разобрать предметные правила",
+          "expectedOutcome": "инварианты и критерии приёмки"
+        }
+      ],
+      "requirementIds": [
+        "REQ-001",
+        "REQ-002",
+        "REQ-003",
+        "REQ-004",
+        "REQ-005",
+        "REQ-007",
+        "REQ-008",
+        "REQ-011"
+      ],
+      "acceptanceIds": [
+        "AC-001",
+        "AC-002",
+        "AC-004",
+        "AC-005",
+        "AC-006",
+        "AC-007",
+        "AC-008",
+        "AC-009",
+        "AC-010",
+        "AC-011",
+        "AC-012",
+        "AC-013",
+        "AC-014",
+        "AC-015",
+        "AC-020",
+        "AC-021",
+        "AC-022",
+        "AC-023",
+        "AC-024",
+        "AC-025",
+        "AC-032"
+      ]
+    },
+    {
+      "id": "TASK-002",
+      "stage": "000",
+      "title": "Проследить запросы от браузера до БД",
+      "objective": "Сверить границы API и клиента, текущие команды Docker и файлы, изменённые при переносе инструментов качества. Перераспределить пути с учётом готовых целей Makefile.",
+      "agentRole": "architecture_codebase",
+      "executionMode": "read_only_subagent",
+      "dependsOn": [],
+      "ownedPaths": [],
+      "createPaths": [],
+      "deletePaths": [],
+      "verificationMode": "inspection",
+      "checks": [
+        {
+          "id": "CHECK-002",
+          "kind": "inspection",
+          "command": "Сверка границ приложений, владения файлами и команд после этапа 1.1",
+          "expected": "Определены владельцы файлов и порядок интеграции без пересечений."
+        }
+      ],
+      "skills": [
+        {
+          "id": "ponytail:ponytail",
+          "applyAt": [
+            "analysis"
+          ],
+          "purpose": "найти повторно используемую сборку",
+          "expectedOutcome": "минимальные изменения"
+        },
+        {
+          "id": "codebase-design",
+          "applyAt": [
+            "analysis"
+          ],
+          "purpose": "проследить связи",
+          "expectedOutcome": "точные места интеграции обоих приложений"
+        }
+      ],
+      "requirementIds": [
+        "REQ-001",
+        "REQ-002",
+        "REQ-005",
+        "REQ-009",
+        "REQ-011"
+      ],
+      "acceptanceIds": [
+        "AC-001",
+        "AC-003",
+        "AC-004",
+        "AC-013",
+        "AC-026",
+        "AC-027",
+        "AC-028",
+        "AC-029",
+        "AC-032"
+      ]
+    },
+    {
+      "id": "TASK-003",
+      "stage": "000",
+      "title": "Проверить риски ложного успеха",
+      "objective": "Проверить порядок TDD, изоляцию гонок и браузерных тестов, разделение проверок и автоисправлений, учёт неуспешных попыток по замечанию B2.",
+      "agentRole": "qa_risk",
+      "executionMode": "read_only_subagent",
+      "dependsOn": [],
+      "ownedPaths": [],
+      "createPaths": [],
+      "deletePaths": [],
+      "verificationMode": "inspection",
+      "checks": [
+        {
+          "id": "CHECK-003",
+          "kind": "inspection",
+          "command": "Анализ проверок FAST_STRICT/2, изоляции стендов и учёта попыток по замечанию этапа 1.1",
+          "expected": "Указаны воспроизводимые проверки с наблюдаемыми условиями RED и GREEN."
+        }
+      ],
+      "skills": [
+        {
+          "id": "ponytail:ponytail",
+          "applyAt": [
+            "analysis"
+          ],
+          "purpose": "исключить лишние прогоны",
+          "expectedOutcome": "минимальные проверки"
+        },
+        {
+          "id": "testing-best-practices",
+          "applyAt": [
+            "analysis"
+          ],
+          "purpose": "проверить качество тестов",
+          "expectedOutcome": "реальные проверки гонок, повтора и UI"
+        },
+        {
+          "id": "tdd",
+          "applyAt": [
+            "analysis"
+          ],
+          "purpose": "проверить порядок RED GREEN QA",
+          "expectedOutcome": "исполнимые команды по стадиям"
+        }
+      ],
+      "requirementIds": [
+        "REQ-001",
+        "REQ-005",
+        "REQ-006",
+        "REQ-008",
+        "REQ-010",
+        "REQ-011"
+      ],
+      "acceptanceIds": [
+        "AC-003",
+        "AC-014",
+        "AC-015",
+        "AC-016",
+        "AC-017",
+        "AC-018",
+        "AC-019",
+        "AC-024",
+        "AC-025",
+        "AC-030",
+        "AC-031",
+        "AC-032"
+      ]
+    },
+    {
+      "id": "TASK-004",
+      "stage": "001",
+      "title": "Зафиксировать исходное состояние",
+      "objective": "Сформировать новый манифест после этапа 1.1. Сверить SHA-256 всех существующих ownedPaths в побайтовом порядке. Новые пути обозначить MISSING. Сохранить историю первой ревизии.",
+      "agentRole": "orchestrator",
+      "executionMode": "orchestrator",
+      "dependsOn": [
+        "TASK-001",
+        "TASK-002",
+        "TASK-003"
+      ],
+      "ownedPaths": [],
+      "createPaths": [],
+      "deletePaths": [],
+      "verificationMode": "inspection",
+      "checks": [
+        {
+          "id": "CHECK-004",
+          "kind": "inspection",
+          "command": "Сверка исходных SHA-256 и MISSING второй ревизии с проектом после этапа 1.1",
+          "expected": "Манифест соответствует всем путям плана до выдачи прав записи."
+        }
+      ],
+      "skills": [
+        {
+          "id": "ponytail:ponytail",
+          "applyAt": [
+            "design",
+            "verification"
+          ],
+          "purpose": "Ограничить изменения задачей и её потребителями.",
+          "expectedOutcome": "Сохранены существующие инструменты и устранено дублирование."
+        },
+        {
+          "id": "business-task-to-delivery-plan",
+          "applyAt": [
+            "design",
+            "verification"
+          ],
+          "purpose": "Связать ТЗ и выводы аналитиков.",
+          "expectedOutcome": "У каждого требования есть критерий и проверка."
+        },
+        {
+          "id": "writing-plans",
+          "applyAt": [
+            "design",
+            "verification"
+          ],
+          "purpose": "Зафиксировать последовательность действий.",
+          "expectedOutcome": "Задачи имеют точные команды, зависимости и файлы."
+        },
+        {
+          "id": "architect-review",
+          "applyAt": [
+            "design",
+            "verification"
+          ],
+          "purpose": "Проверить границы модулей и риски согласованности.",
+          "expectedOutcome": "Назначены владельцы правил и проверок."
+        },
+        {
+          "id": "codebase-design",
+          "applyAt": [
+            "design",
+            "verification"
+          ],
+          "purpose": "Сверить зависимости и интерфейсы.",
+          "expectedOutcome": "Запросы и данные проходят через согласованные точки входа."
+        }
+      ],
+      "requirementIds": [
+        "REQ-011"
+      ],
+      "acceptanceIds": [
+        "AC-032"
+      ]
+    },
+    {
+      "id": "TASK-005",
+      "stage": "002",
+      "title": "Реализовать четыре маршрута и атомарный учёт",
+      "objective": "Начать с проверок HTTP до обращения к новым таблицам. Добавить миграцию и демоданные. В одной транзакции Action зарезервировать ключ через INSERT … ON CONFLICT DO NOTHING, при конфликте отдельным запросом прочитать результат и сверить отпечаток. Для новой операции блокировать героя, затем при покупке товар через FOR UPDATE. Проверить остаток, класс, скидку и кошелёк в этом порядке. Сохранить итог или бизнес-отказ до фиксации транзакции. Для гонок подготовить данные отдельным соединением вне транзакции RefreshDatabase, запустить два PHP-процесса через HTTP-ядро, дождаться наблюдаемой блокировки с таймаутом, включая цепочку ожидания уникального ключа. Освободить блокировки и удалить фикстуры в finally. Сохранить правила Rector, Pint и PHPStan и действующие Composer-скрипты. Файлы IDE Helper в поставку не включать.",
+      "agentRole": "backend_tdd",
+      "executionMode": "writer",
+      "dependsOn": [
+        "TASK-004"
+      ],
+      "ownedPaths": [
+        "backend/app/Actions/CollectLoot.php",
+        "backend/app/Actions/PlaceOrder.php",
+        "backend/app/DTO/AdventurerDTO.php",
+        "backend/app/DTO/ItemDTO.php",
+        "backend/app/DTO/OperationResultDTO.php",
+        "backend/app/Http/Controllers/AdventurersController.php",
+        "backend/app/Http/Controllers/LootController.php",
+        "backend/app/Http/Controllers/MenuController.php",
+        "backend/app/Http/Controllers/OrderController.php",
+        "backend/app/Http/Requests/LootRequest.php",
+        "backend/app/Http/Requests/OrderRequest.php",
+        "backend/app/Http/Resources/AdventurerResource.php",
+        "backend/app/Http/Resources/ItemResource.php",
+        "backend/app/Http/Resources/LootResource.php",
+        "backend/app/Http/Resources/OperationErrorResource.php",
+        "backend/app/Http/Resources/OrderResource.php",
+        "backend/app/Repositories/AdventurerRepository.php",
+        "backend/app/Repositories/ItemRepository.php",
+        "backend/app/Repositories/OperationRepository.php",
+        "backend/app/Services/TavernCatalog.php",
+        "backend/database/migrations/2026_12_17_000001_create_tavern_tables.php",
+        "backend/routes/api.php",
+        "backend/tests/Feature/TavernApiTest.php",
+        "backend/tests/Feature/TavernConcurrencyTest.php",
+        "backend/tests/Support/TavernRequestWorker.php"
+      ],
+      "createPaths": [
+        "backend/app/Actions/CollectLoot.php",
+        "backend/app/Actions/PlaceOrder.php",
+        "backend/app/DTO/AdventurerDTO.php",
+        "backend/app/DTO/ItemDTO.php",
+        "backend/app/DTO/OperationResultDTO.php",
+        "backend/app/Http/Controllers/AdventurersController.php",
+        "backend/app/Http/Controllers/LootController.php",
+        "backend/app/Http/Controllers/MenuController.php",
+        "backend/app/Http/Controllers/OrderController.php",
+        "backend/app/Http/Requests/LootRequest.php",
+        "backend/app/Http/Requests/OrderRequest.php",
+        "backend/app/Http/Resources/AdventurerResource.php",
+        "backend/app/Http/Resources/ItemResource.php",
+        "backend/app/Http/Resources/LootResource.php",
+        "backend/app/Http/Resources/OperationErrorResource.php",
+        "backend/app/Http/Resources/OrderResource.php",
+        "backend/app/Repositories/AdventurerRepository.php",
+        "backend/app/Repositories/ItemRepository.php",
+        "backend/app/Repositories/OperationRepository.php",
+        "backend/app/Services/TavernCatalog.php",
+        "backend/database/migrations/2026_12_17_000001_create_tavern_tables.php",
+        "backend/tests/Feature/TavernApiTest.php",
+        "backend/tests/Feature/TavernConcurrencyTest.php",
+        "backend/tests/Support/TavernRequestWorker.php"
+      ],
+      "deletePaths": [],
+      "verificationMode": "tdd",
+      "checks": [
+        {
+          "id": "CHECK-005",
+          "kind": "tdd",
+          "command": "make dev-test-filter filter=TavernApiTest",
+          "expected": "RED при отсутствии маршрутов. GREEN и QA подтверждают списки, демо, ввод, приоритеты отказов, округление, чек, лут, сохранённые ответы, конфликт ключа и откат."
+        },
+        {
+          "id": "CHECK-006",
+          "kind": "tdd",
+          "command": "make dev-test-filter filter=TavernConcurrencyTest",
+          "expected": "RED на недоступной операции до создания фикстур. GREEN и QA подтверждают реальное перекрытие четырёх пар запросов и конечные значения балансов и остатков."
+        }
+      ],
+      "skills": [
+        {
+          "id": "ponytail:ponytail",
+          "applyAt": [
+            "red",
+            "green",
+            "refactor",
+            "verification"
+          ],
+          "purpose": "Ограничить изменения задачей и её потребителями.",
+          "expectedOutcome": "Сохранены существующие инструменты и устранено дублирование."
+        },
+        {
+          "id": "laravel-development",
+          "applyAt": [
+            "red",
+            "green",
+            "refactor",
+            "verification"
+          ],
+          "purpose": "Согласовать работу с Laravel 13 и локальным Boost.",
+          "expectedOutcome": "Подтверждены версии, документация и границы приложения."
+        },
+        {
+          "id": "php-best-practices",
+          "applyAt": [
+            "red",
+            "green",
+            "refactor",
+            "verification"
+          ],
+          "purpose": "Сохранить строгие типы и PSR-4.",
+          "expectedOutcome": "PHP 8.5 проходит статический анализ."
+        },
+        {
+          "id": "laravel-best-practices",
+          "applyAt": [
+            "red",
+            "green",
+            "refactor",
+            "verification"
+          ],
+          "purpose": "Применить локальные правила к затронутым путям.",
+          "expectedOutcome": "Обработка запросов соответствует правилам проекта."
+        },
+        {
+          "id": "laravel:routes-best-practices",
+          "applyAt": [
+            "red",
+            "green",
+            "refactor",
+            "verification"
+          ],
+          "purpose": "Сверить методы, префиксы и параметры.",
+          "expectedOutcome": "Пути API совпадают с ТЗ."
+        },
+        {
+          "id": "openapi",
+          "applyAt": [
+            "red",
+            "green",
+            "refactor",
+            "verification"
+          ],
+          "purpose": "Зафиксировать публичный контракт.",
+          "expectedOutcome": "Входы, ответы и ошибки определены в схеме."
+        },
+        {
+          "id": "laravel:tdd-with-pest",
+          "applyAt": [
+            "red",
+            "green",
+            "refactor",
+            "verification"
+          ],
+          "purpose": "Связать HTTP-поведение с RED и GREEN.",
+          "expectedOutcome": "Одна и та же проверка подтверждает появление нужного поведения."
+        },
+        {
+          "id": "pest-testing",
+          "applyAt": [
+            "red",
+            "green",
+            "refactor",
+            "verification"
+          ],
+          "purpose": "Сформулировать русские сценарии Pest.",
+          "expectedOutcome": "Наблюдаемые ответы проверяются через HTTP."
+        },
+        {
+          "id": "laravel-testing",
+          "applyAt": [
+            "red",
+            "green",
+            "refactor",
+            "verification"
+          ],
+          "purpose": "Изолировать тестовые запросы.",
+          "expectedOutcome": "Рабочая БД не используется."
+        },
+        {
+          "id": "testing-best-practices",
+          "applyAt": [
+            "red",
+            "green",
+            "refactor",
+            "verification"
+          ],
+          "purpose": "Проверить граничные случаи по независимым ожиданиям.",
+          "expectedOutcome": "Падения показывают конкретное расхождение с контрактом."
+        },
+        {
+          "id": "postgresql-best-practices",
+          "applyAt": [
+            "red",
+            "green",
+            "refactor",
+            "verification"
+          ],
+          "purpose": "Проверить транзакции, ограничения и изоляцию.",
+          "expectedOutcome": "Защищены остаток, баланс и уникальность операции."
+        },
+        {
+          "id": "laravel:quality-checks",
+          "applyAt": [
+            "refactor",
+            "verification"
+          ],
+          "purpose": "Проверить качество PHP средствами проекта.",
+          "expectedOutcome": "Подтверждены тесты, типы и форматирование."
+        }
+      ],
+      "requirementIds": [
+        "REQ-001",
+        "REQ-002",
+        "REQ-003",
+        "REQ-004",
+        "REQ-005",
+        "REQ-006",
+        "REQ-009",
+        "REQ-010"
+      ],
+      "acceptanceIds": [
+        "AC-001",
+        "AC-002",
+        "AC-004",
+        "AC-005",
+        "AC-006",
+        "AC-007",
+        "AC-008",
+        "AC-009",
+        "AC-010",
+        "AC-011",
+        "AC-012",
+        "AC-013",
+        "AC-014",
+        "AC-015",
+        "AC-016",
+        "AC-017",
+        "AC-018",
+        "AC-019",
+        "AC-026",
+        "AC-030"
+      ]
+    },
+    {
+      "id": "TASK-006",
+      "stage": "002",
+      "title": "Добавить кассу на главную страницу",
+      "objective": "Сначала проверить существующий Tavern через MSW. На GREEN добавить react-hook-form и @hookform/resolvers, обновить pnpm-lock.yaml существующей командой make dev-frontend-lock. Сохранить ESLint 9, сортировку импортов и экспортов и доступ к API только через shared/api/public. Использовать общий QueryProvider для кассы и диагностики, адаптировать тест HealthStatus. После генерации подключить публичные обёртки. Хранить выбранные ID и снимок неопределённой операции, отображать чек и ошибки независимо от обновления списков. На широком экране разместить меню и покупку рядом, на мобильном в одну колонку.",
+      "agentRole": "frontend_tdd",
+      "executionMode": "writer",
+      "dependsOn": [
+        "TASK-004"
+      ],
+      "ownedPaths": [
+        "frontend/package.json",
+        "frontend/pnpm-lock.yaml",
+        "frontend/src/app/globals.css",
+        "frontend/src/app/layout.tsx",
+        "frontend/src/zones/web/counter.tsx",
+        "frontend/src/zones/web/health-status.test.tsx",
+        "frontend/src/zones/web/health-status.tsx",
+        "frontend/src/zones/web/loot-form.tsx",
+        "frontend/src/zones/web/order-form.tsx",
+        "frontend/src/zones/web/tavern.test.tsx",
+        "frontend/src/zones/web/tavern.tsx",
+        "frontend/src/zones/web/use-operation.ts"
+      ],
+      "createPaths": [
+        "frontend/src/zones/web/counter.tsx",
+        "frontend/src/zones/web/loot-form.tsx",
+        "frontend/src/zones/web/order-form.tsx",
+        "frontend/src/zones/web/tavern.test.tsx",
+        "frontend/src/zones/web/use-operation.ts"
+      ],
+      "deletePaths": [],
+      "verificationMode": "tdd",
+      "checks": [
+        {
+          "id": "CHECK-007",
+          "kind": "tdd",
+          "command": "make dev-frontend-test-filter files=src/zones/web/tavern.test.tsx",
+          "expected": "RED на отсутствии кассы в существующем Tavern. GREEN и QA проверяют формы, расчёт, загрузку, блокировку отправки, серверную сумму, обновления, пустой склад, ошибки и явный повтор обеих команд с теми же данными."
+        }
+      ],
+      "skills": [
+        {
+          "id": "ponytail:ponytail",
+          "applyAt": [
+            "red",
+            "green",
+            "refactor",
+            "verification"
+          ],
+          "purpose": "Ограничить изменения задачей и её потребителями.",
+          "expectedOutcome": "Сохранены существующие инструменты и устранено дублирование."
+        },
+        {
+          "id": "vercel-react-best-practices",
+          "applyAt": [
+            "red",
+            "green",
+            "refactor",
+            "verification"
+          ],
+          "purpose": "Ограничить клиентскую работу интерактивной частью.",
+          "expectedOutcome": "Списки загружаются параллельно, страница сохраняет серверную оболочку."
+        },
+        {
+          "id": "vercel-composition-patterns",
+          "applyAt": [
+            "red",
+            "green",
+            "refactor",
+            "verification"
+          ],
+          "purpose": "Разделить формы и состояние выбранного героя.",
+          "expectedOutcome": "Касса и диагностика используют общий провайдер."
+        },
+        {
+          "id": "typescript",
+          "applyAt": [
+            "red",
+            "green",
+            "refactor",
+            "verification"
+          ],
+          "purpose": "Проверить типы данных и ошибок.",
+          "expectedOutcome": "Контракт и компоненты проходят строгую проверку."
+        },
+        {
+          "id": "tdd",
+          "applyAt": [
+            "red",
+            "green",
+            "refactor",
+            "verification"
+          ],
+          "purpose": "Сначала подтвердить отсутствие ожидаемого поведения.",
+          "expectedOutcome": "Сценарий пользователя воспроизводится одной командой."
+        },
+        {
+          "id": "shadcn",
+          "applyAt": [
+            "red",
+            "green",
+            "refactor",
+            "verification"
+          ],
+          "purpose": "Использовать имеющуюся кнопку и стиль.",
+          "expectedOutcome": "Обе формы имеют подписанные элементы и явные кнопки отправки."
+        },
+        {
+          "id": "tanstack-query:tanstack-query",
+          "applyAt": [
+            "red",
+            "green",
+            "refactor",
+            "verification"
+          ],
+          "purpose": "Обновить данные после подтверждённых команд.",
+          "expectedOutcome": "Повтор чтения не инициирует повторное списание."
+        },
+        {
+          "id": "accessibility-a11y",
+          "applyAt": [
+            "red",
+            "green",
+            "refactor",
+            "verification"
+          ],
+          "purpose": "Проверить управление клавиатурой, подписи и сообщения.",
+          "expectedOutcome": "Формы и статусы различимы без мыши."
+        }
+      ],
+      "requirementIds": [
+        "REQ-004",
+        "REQ-007",
+        "REQ-008",
+        "REQ-009",
+        "REQ-010"
+      ],
+      "acceptanceIds": [
+        "AC-010",
+        "AC-020",
+        "AC-021",
+        "AC-022",
+        "AC-023",
+        "AC-024",
+        "AC-025",
+        "AC-028",
+        "AC-029",
+        "AC-031"
+      ]
+    },
+    {
+      "id": "TASK-007",
+      "stage": "002",
+      "title": "Согласовать контракт, клиент и проверки через шлюз",
+      "objective": "На RED расширить DocsTest и Playwright без зависимостей от новых импортов. На GREEN после обновления зависимостей форм владельцем TASK-006 и реализации API владельцем TASK-005 выполнить make dev-docs-check, затем make dev-api-generate, подключить обёртки и согласовать сборку кассы. Ограничить поиск статуса служебным блоком, сохранить проверку клавиатуры. Развести изменяемые данные desktop и mobile. В scripts/test-stack на одноразовом стенде precommit проверить сохранность покупки и воспроизведение чека после перезапуска.",
+      "agentRole": "integration",
+      "executionMode": "writer",
+      "dependsOn": [
+        "TASK-004"
+      ],
+      "ownedPaths": [
+        "backend/tests/Feature/DocsTest.php",
+        "frontend/src/shared/api/generated/client.ts",
+        "frontend/src/shared/api/public/tavern.ts",
+        "frontend/tests/e2e/health.spec.ts",
+        "frontend/tests/e2e/tavern.spec.ts",
+        "scripts/test-stack"
+      ],
+      "createPaths": [
+        "frontend/src/shared/api/public/tavern.ts",
+        "frontend/tests/e2e/tavern.spec.ts"
+      ],
+      "deletePaths": [],
+      "verificationMode": "contract",
+      "checks": [
+        {
+          "id": "CHECK-008",
+          "kind": "contract",
+          "command": "make dev-docs-check",
+          "expected": "RED при отсутствии операций v1 в OpenAPI. GREEN и QA подтверждают четыре маршрута, их поля, ответы, коды ошибок и сохранность диагностики."
+        },
+        {
+          "id": "CHECK-009",
+          "kind": "contract",
+          "command": "make dev-frontend-e2e",
+          "expected": "RED при отсутствии кассы. GREEN и QA подтверждают в двух размерах окна реальную покупку с изменениями баланса и остатка, отказ воину на свиток, диагностику и Scalar."
+        }
+      ],
+      "skills": [
+        {
+          "id": "ponytail:ponytail",
+          "applyAt": [
+            "red",
+            "green",
+            "refactor",
+            "verification"
+          ],
+          "purpose": "Ограничить изменения задачей и её потребителями.",
+          "expectedOutcome": "Сохранены существующие инструменты и устранено дублирование."
+        },
+        {
+          "id": "laravel-development",
+          "applyAt": [
+            "red",
+            "green",
+            "refactor",
+            "verification"
+          ],
+          "purpose": "Согласовать работу с Laravel 13 и локальным Boost.",
+          "expectedOutcome": "Подтверждены версии, документация и границы приложения."
+        },
+        {
+          "id": "php-best-practices",
+          "applyAt": [
+            "red",
+            "green",
+            "refactor",
+            "verification"
+          ],
+          "purpose": "Сохранить строгие типы и PSR-4.",
+          "expectedOutcome": "PHP 8.5 проходит статический анализ."
+        },
+        {
+          "id": "laravel-best-practices",
+          "applyAt": [
+            "red",
+            "green",
+            "refactor",
+            "verification"
+          ],
+          "purpose": "Применить локальные правила к затронутым путям.",
+          "expectedOutcome": "Обработка запросов соответствует правилам проекта."
+        },
+        {
+          "id": "laravel:routes-best-practices",
+          "applyAt": [
+            "red",
+            "green",
+            "refactor",
+            "verification"
+          ],
+          "purpose": "Сверить методы, префиксы и параметры.",
+          "expectedOutcome": "Пути API совпадают с ТЗ."
+        },
+        {
+          "id": "openapi",
+          "applyAt": [
+            "red",
+            "green",
+            "refactor",
+            "verification"
+          ],
+          "purpose": "Зафиксировать публичный контракт.",
+          "expectedOutcome": "Входы, ответы и ошибки определены в схеме."
+        },
+        {
+          "id": "laravel:tdd-with-pest",
+          "applyAt": [
+            "red",
+            "green",
+            "refactor",
+            "verification"
+          ],
+          "purpose": "Связать HTTP-поведение с RED и GREEN.",
+          "expectedOutcome": "Одна и та же проверка подтверждает появление нужного поведения."
+        },
+        {
+          "id": "pest-testing",
+          "applyAt": [
+            "red",
+            "green",
+            "refactor",
+            "verification"
+          ],
+          "purpose": "Сформулировать русские сценарии Pest.",
+          "expectedOutcome": "Наблюдаемые ответы проверяются через HTTP."
+        },
+        {
+          "id": "laravel-testing",
+          "applyAt": [
+            "red",
+            "green",
+            "refactor",
+            "verification"
+          ],
+          "purpose": "Изолировать тестовые запросы.",
+          "expectedOutcome": "Рабочая БД не используется."
+        },
+        {
+          "id": "testing-best-practices",
+          "applyAt": [
+            "red",
+            "green",
+            "refactor",
+            "verification"
+          ],
+          "purpose": "Проверить граничные случаи по независимым ожиданиям.",
+          "expectedOutcome": "Падения показывают конкретное расхождение с контрактом."
+        },
+        {
+          "id": "vercel-react-best-practices",
+          "applyAt": [
+            "red",
+            "green",
+            "refactor",
+            "verification"
+          ],
+          "purpose": "Ограничить клиентскую работу интерактивной частью.",
+          "expectedOutcome": "Списки загружаются параллельно, страница сохраняет серверную оболочку."
+        },
+        {
+          "id": "vercel-composition-patterns",
+          "applyAt": [
+            "red",
+            "green",
+            "refactor",
+            "verification"
+          ],
+          "purpose": "Разделить формы и состояние выбранного героя.",
+          "expectedOutcome": "Касса и диагностика используют общий провайдер."
+        },
+        {
+          "id": "typescript",
+          "applyAt": [
+            "red",
+            "green",
+            "refactor",
+            "verification"
+          ],
+          "purpose": "Проверить типы данных и ошибок.",
+          "expectedOutcome": "Контракт и компоненты проходят строгую проверку."
+        },
+        {
+          "id": "tdd",
+          "applyAt": [
+            "red",
+            "green",
+            "refactor",
+            "verification"
+          ],
+          "purpose": "Сначала подтвердить отсутствие ожидаемого поведения.",
+          "expectedOutcome": "Сценарий пользователя воспроизводится одной командой."
+        },
+        {
+          "id": "tanstack-query:tanstack-query",
+          "applyAt": [
+            "red",
+            "green",
+            "refactor",
+            "verification"
+          ],
+          "purpose": "Обновить данные после подтверждённых команд.",
+          "expectedOutcome": "Повтор чтения не инициирует повторное списание."
+        },
+        {
+          "id": "docker",
+          "applyAt": [
+            "red",
+            "green",
+            "refactor",
+            "verification"
+          ],
+          "purpose": "Сохранить изоляцию контейнеров и сборку из lock-файла.",
+          "expectedOutcome": "Локальные зависимости хоста не нужны."
+        },
+        {
+          "id": "devops",
+          "applyAt": [
+            "red",
+            "green",
+            "refactor",
+            "verification"
+          ],
+          "purpose": "Проверить запуск с нуля и сохранность данных.",
+          "expectedOutcome": "Повторный запуск сохраняет операцию, запас и баланс."
+        },
+        {
+          "id": "bash-defensive-patterns",
+          "applyAt": [
+            "red",
+            "green",
+            "refactor",
+            "verification"
+          ],
+          "purpose": "Ограничить действия временным проектом Compose.",
+          "expectedOutcome": "Ошибки завершают проверку, очистка не затрагивает рабочие тома."
+        },
+        {
+          "id": "postgresql-best-practices",
+          "applyAt": [
+            "red",
+            "green",
+            "refactor",
+            "verification"
+          ],
+          "purpose": "Проверить транзакции, ограничения и изоляцию.",
+          "expectedOutcome": "Защищены остаток, баланс и уникальность операции."
+        },
+        {
+          "id": "playwright",
+          "applyAt": [
+            "red",
+            "green",
+            "refactor",
+            "verification"
+          ],
+          "purpose": "Проверить реальные запросы через шлюз.",
+          "expectedOutcome": "Оба сценария проходят на компьютере и мобильном экране."
+        },
+        {
+          "id": "accessibility-a11y",
+          "applyAt": [
+            "red",
+            "green",
+            "refactor",
+            "verification"
+          ],
+          "purpose": "Проверить управление клавиатурой, подписи и сообщения.",
+          "expectedOutcome": "Формы и статусы различимы без мыши."
+        },
+        {
+          "id": "laravel:quality-checks",
+          "applyAt": [
+            "refactor",
+            "verification"
+          ],
+          "purpose": "Проверить качество PHP средствами проекта.",
+          "expectedOutcome": "Подтверждены тесты, типы и форматирование."
+        }
+      ],
+      "requirementIds": [
+        "REQ-001",
+        "REQ-002",
+        "REQ-003",
+        "REQ-004",
+        "REQ-005",
+        "REQ-007",
+        "REQ-009",
+        "REQ-010"
+      ],
+      "acceptanceIds": [
+        "AC-001",
+        "AC-002",
+        "AC-003",
+        "AC-004",
+        "AC-005",
+        "AC-006",
+        "AC-007",
+        "AC-008",
+        "AC-009",
+        "AC-011",
+        "AC-012",
+        "AC-014",
+        "AC-020",
+        "AC-021",
+        "AC-023",
+        "AC-026",
+        "AC-027",
+        "AC-029",
+        "AC-031"
+      ]
+    },
+    {
+      "id": "TASK-008",
+      "stage": "004",
+      "title": "Проверить потребителей после рефакторинга",
+      "objective": "После QA по CHECK-005–009 проверить клиент, типы, диагностику и границы модулей. Для локализации проблем использовать make dev-lint или make dev-frontend-lint. Обе команды входят в make quality на 005. Любые правки возвращать владельцам и заново проверять затронутое поведение.",
+      "agentRole": "orchestrator",
+      "executionMode": "orchestrator",
+      "dependsOn": [
+        "TASK-005",
+        "TASK-006",
+        "TASK-007"
+      ],
+      "ownedPaths": [],
+      "createPaths": [],
+      "deletePaths": [],
+      "verificationMode": "inspection",
+      "checks": [
+        {
+          "id": "CHECK-010",
+          "kind": "inspection",
+          "command": "make dev-api-check",
+          "expected": "Экспорт проходит без подключения к БД. Повторная генерация совпадает с клиентом в проекте."
+        },
+        {
+          "id": "CHECK-011",
+          "kind": "inspection",
+          "command": "make dev-frontend-typecheck",
+          "expected": "Строгие типы обёрток и потребителей согласованы."
+        },
+        {
+          "id": "CHECK-012",
+          "kind": "inspection",
+          "command": "make dev-test-filter filter=HealthTest",
+          "expected": "Диагностика сохраняет HTTP 200 и 503 и безопасное тело ответа."
+        },
+        {
+          "id": "CHECK-013",
+          "kind": "inspection",
+          "command": "make dev-frontend-test-filter files=src/zones/web/health-status.test.tsx",
+          "expected": "Диагностика под общим провайдером сохраняет загрузку, обработку сбоев и повтор."
+        },
+        {
+          "id": "CHECK-014",
+          "kind": "inspection",
+          "command": "make dev-frontend-test-filter files=src/zones/dependency-boundary.test.ts",
+          "expected": "Тест проверяет граф зависимостей, разрешённые и запрещённые пути ESLint через алиас и относительные импорты, а также сортировку импортов и экспортов. Общие модули не зависят от зоны, из app и zones разрешён только shared/api/public."
+        }
+      ],
+      "skills": [
+        {
+          "id": "ponytail:ponytail",
+          "applyAt": [
+            "verification"
+          ],
+          "purpose": "Ограничить изменения задачей и её потребителями.",
+          "expectedOutcome": "Сохранены существующие инструменты и устранено дублирование."
+        },
+        {
+          "id": "codebase-design",
+          "applyAt": [
+            "verification"
+          ],
+          "purpose": "Сверить зависимости и интерфейсы.",
+          "expectedOutcome": "Запросы и данные проходят через согласованные точки входа."
+        },
+        {
+          "id": "openapi",
+          "applyAt": [
+            "verification"
+          ],
+          "purpose": "Зафиксировать публичный контракт.",
+          "expectedOutcome": "Входы, ответы и ошибки определены в схеме."
+        },
+        {
+          "id": "laravel:quality-checks",
+          "applyAt": [
+            "verification"
+          ],
+          "purpose": "Проверить качество PHP средствами проекта.",
+          "expectedOutcome": "Подтверждены тесты, типы и форматирование."
+        },
+        {
+          "id": "typescript",
+          "applyAt": [
+            "verification"
+          ],
+          "purpose": "Проверить типы данных и ошибок.",
+          "expectedOutcome": "Контракт и компоненты проходят строгую проверку."
+        },
+        {
+          "id": "tanstack-query:tanstack-query",
+          "applyAt": [
+            "verification"
+          ],
+          "purpose": "Обновить данные после подтверждённых команд.",
+          "expectedOutcome": "Повтор чтения не инициирует повторное списание."
+        }
+      ],
+      "requirementIds": [
+        "REQ-009"
+      ],
+      "acceptanceIds": [
+        "AC-026",
+        "AC-027",
+        "AC-028",
+        "AC-029"
+      ]
+    },
+    {
+      "id": "TASK-009",
+      "stage": "005",
+      "title": "Подготовить документацию и проверяемый комплект",
+      "objective": "Обновить инструкции на русском по WRITER.MD, сохранив команды этапа 1.1. Разграничить make fix с записью изменений и проверки без правки исходников. Проверить комплект на секреты. Завершить генерацию до final.sha256. Координатор выполняет make quality, включая make dev-lint и make dev-frontend-lint, затем make pre-commit на одном итоговом манифесте.",
+      "agentRole": "documentation",
+      "executionMode": "writer",
+      "dependsOn": [
+        "TASK-008"
+      ],
+      "ownedPaths": [
+        "README.md",
+        "docs/COMMANDS.md",
+        "docs/INFRASTRUCTURE.md",
+        "docs/backend/API_CONTRACT.md",
+        "docs/backend/README.md",
+        "docs/backend/TESTING.md",
+        "docs/frontend/API_CLIENT.md",
+        "docs/frontend/PLACEMENT.md",
+        "docs/frontend/README.md",
+        "docs/frontend/TESTING.md"
+      ],
+      "createPaths": [],
+      "deletePaths": [],
+      "verificationMode": "inspection",
+      "checks": [
+        {
+          "id": "CHECK-015",
+          "kind": "inspection",
+          "command": "Сверка документации, .env.example, файлов передачи и сценария перезапуска с проверкой секретов",
+          "expected": "Описаны запуск, тесты, отдельный Playwright, правила применения make fix, IDE Helper и Pail. Образец окружения чистый. Сценарий перезапуска проверяет чек и данные. Нет секретов, сырых журналов, подсказок IDE и персональных путей в поставке."
+        }
+      ],
+      "skills": [
+        {
+          "id": "ponytail:ponytail",
+          "applyAt": [
+            "verification"
+          ],
+          "purpose": "Ограничить изменения задачей и её потребителями.",
+          "expectedOutcome": "Сохранены существующие инструменты и устранено дублирование."
+        },
+        {
+          "id": "russian-editor",
+          "applyAt": [
+            "verification"
+          ],
+          "purpose": "Подготовить русские инструкции и примеры.",
+          "expectedOutcome": "Команды, ограничения и сценарии соответствуют проекту."
+        },
+        {
+          "id": "secret-scanner",
+          "applyAt": [
+            "verification"
+          ],
+          "purpose": "Проверить файлы передачи на секреты и личные данные.",
+          "expectedOutcome": "В исходниках, инструкциях и доказательствах нет конфиденциальных значений."
+        }
+      ],
+      "requirementIds": [
+        "REQ-001",
+        "REQ-011"
+      ],
+      "acceptanceIds": [
+        "AC-003",
+        "AC-033"
+      ]
+    },
+    {
+      "id": "TASK-010",
+      "stage": "007",
+      "title": "Передать проверенный результат",
+      "objective": "После трёх независимых go одного раунда проверить все планы, зафиксировать handoff каждой задачи. Проверить числовую стадию 007, затем phase=current и все планы. Передать команды, фактические результаты и ограничения без публикации.",
+      "agentRole": "orchestrator",
+      "executionMode": "orchestrator",
+      "dependsOn": [
+        "TASK-009"
+      ],
+      "ownedPaths": [],
+      "createPaths": [],
+      "deletePaths": [],
+      "verificationMode": "inspection",
+      "checks": [
+        {
+          "id": "CHECK-016",
+          "kind": "inspection",
+          "command": "make dev-plan-check-all",
+          "expected": "Все пакеты целостны, индивидуальные проверки пройдены, результаты передачи привязаны к задачам."
+        }
+      ],
+      "skills": [
+        {
+          "id": "ponytail:ponytail",
+          "applyAt": [
+            "handoff"
+          ],
+          "purpose": "Ограничить изменения задачей и её потребителями.",
+          "expectedOutcome": "Сохранены существующие инструменты и устранено дублирование."
+        },
+        {
+          "id": "writing-plans",
+          "applyAt": [
+            "handoff"
+          ],
+          "purpose": "Сверить передаваемый результат с утверждённым планом.",
+          "expectedOutcome": "Задачи закрыты доказательствами, ограничения отражены в передаче."
+        }
+      ],
+      "requirementIds": [
+        "REQ-011"
+      ],
+      "acceptanceIds": [
+        "AC-034"
+      ]
+    }
+  ],
+  "gates": [
+    {
+      "id": "GATE-PRECOMMIT",
+      "stage": "005",
+      "command": "make pre-commit"
+    },
+    {
+      "id": "GATE-QUALITY",
+      "stage": "005",
+      "command": "make quality"
+    }
+  ],
+  "reviewAxes": [
+    {
+      "id": "REV-SECURITY-PRIVACY-DATA",
+      "title": "Security / Privacy / Data / PostgreSQL",
+      "skills": [
+        {
+          "id": "ponytail:ponytail",
+          "applyAt": [
+            "review"
+          ],
+          "purpose": "Ограничить изменения задачей и её потребителями.",
+          "expectedOutcome": "Сохранены существующие инструменты и устранено дублирование."
+        },
+        {
+          "id": "code-review",
+          "applyAt": [
+            "review"
+          ],
+          "purpose": "Сверить снимок с проектными правилами и ТЗ.",
+          "expectedOutcome": "Выводы подкреплены путями и результатами проверок."
+        },
+        {
+          "id": "ponytail:ponytail-review",
+          "applyAt": [
+            "review"
+          ],
+          "purpose": "Проверить риски и обоснованность изменений.",
+          "expectedOutcome": "Отчёт содержит приоритет, сценарий и способ исправления замечаний."
+        },
+        {
+          "id": "secret-scanner",
+          "applyAt": [
+            "review"
+          ],
+          "purpose": "Проверить файлы передачи на секреты и личные данные.",
+          "expectedOutcome": "В исходниках, инструкциях и доказательствах нет конфиденциальных значений."
+        },
+        {
+          "id": "postgresql-best-practices",
+          "applyAt": [
+            "review"
+          ],
+          "purpose": "Проверить транзакции, ограничения и изоляцию.",
+          "expectedOutcome": "Защищены остаток, баланс и уникальность операции."
+        }
+      ]
+    },
+    {
+      "id": "REV-ARCHITECTURE-API-PONYTAIL",
+      "title": "Architecture / API / Ponytail",
+      "skills": [
+        {
+          "id": "ponytail:ponytail",
+          "applyAt": [
+            "review"
+          ],
+          "purpose": "Ограничить изменения задачей и её потребителями.",
+          "expectedOutcome": "Сохранены существующие инструменты и устранено дублирование."
+        },
+        {
+          "id": "code-review",
+          "applyAt": [
+            "review"
+          ],
+          "purpose": "Сверить снимок с проектными правилами и ТЗ.",
+          "expectedOutcome": "Выводы подкреплены путями и результатами проверок."
+        },
+        {
+          "id": "ponytail:ponytail-review",
+          "applyAt": [
+            "review"
+          ],
+          "purpose": "Проверить риски и обоснованность изменений.",
+          "expectedOutcome": "Отчёт содержит приоритет, сценарий и способ исправления замечаний."
+        },
+        {
+          "id": "architect-review",
+          "applyAt": [
+            "review"
+          ],
+          "purpose": "Проверить границы модулей и риски согласованности.",
+          "expectedOutcome": "Назначены владельцы правил и проверок."
+        },
+        {
+          "id": "codebase-design",
+          "applyAt": [
+            "review"
+          ],
+          "purpose": "Сверить зависимости и интерфейсы.",
+          "expectedOutcome": "Запросы и данные проходят через согласованные точки входа."
+        },
+        {
+          "id": "openapi",
+          "applyAt": [
+            "review"
+          ],
+          "purpose": "Зафиксировать публичный контракт.",
+          "expectedOutcome": "Входы, ответы и ошибки определены в схеме."
+        }
+      ]
+    },
+    {
+      "id": "REV-SPEC-TDD-UX-A11Y",
+      "title": "Spec / TDD / UX / a11y",
+      "skills": [
+        {
+          "id": "ponytail:ponytail",
+          "applyAt": [
+            "review"
+          ],
+          "purpose": "Ограничить изменения задачей и её потребителями.",
+          "expectedOutcome": "Сохранены существующие инструменты и устранено дублирование."
+        },
+        {
+          "id": "code-review",
+          "applyAt": [
+            "review"
+          ],
+          "purpose": "Сверить снимок с проектными правилами и ТЗ.",
+          "expectedOutcome": "Выводы подкреплены путями и результатами проверок."
+        },
+        {
+          "id": "ponytail:ponytail-review",
+          "applyAt": [
+            "review"
+          ],
+          "purpose": "Проверить риски и обоснованность изменений.",
+          "expectedOutcome": "Отчёт содержит приоритет, сценарий и способ исправления замечаний."
+        },
+        {
+          "id": "testing-best-practices",
+          "applyAt": [
+            "review"
+          ],
+          "purpose": "Проверить граничные случаи по независимым ожиданиям.",
+          "expectedOutcome": "Падения показывают конкретное расхождение с контрактом."
+        },
+        {
+          "id": "tdd",
+          "applyAt": [
+            "review"
+          ],
+          "purpose": "Сначала подтвердить отсутствие ожидаемого поведения.",
+          "expectedOutcome": "Сценарий пользователя воспроизводится одной командой."
+        },
+        {
+          "id": "playwright",
+          "applyAt": [
+            "review"
+          ],
+          "purpose": "Проверить реальные запросы через шлюз.",
+          "expectedOutcome": "Оба сценария проходят на компьютере и мобильном экране."
+        },
+        {
+          "id": "accessibility-a11y",
+          "applyAt": [
+            "review"
+          ],
+          "purpose": "Проверить управление клавиатурой, подписи и сообщения.",
+          "expectedOutcome": "Формы и статусы различимы без мыши."
+        }
+      ]
+    }
+  ]
+}

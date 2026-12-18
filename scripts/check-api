@@ -1,0 +1,13 @@
+#!/usr/bin/env bash
+set -euo pipefail
+case "${1:?missing operation}" in
+  generate) output=(-v "$PWD/frontend/src/shared/api:/app/src/shared/api"); operation=generate:api ;;
+  check) output=(-e ORVAL_CHECK=1); operation=generate:api:check ;;
+  *) exit 2 ;;
+esac
+schema=$(mktemp "$PWD/backend/.orval-openapi.XXXXXX")
+trap 'rm -f "$schema"' EXIT
+docker run --rm -v "$PWD/backend:/app" -e APP_ENV=local tavern-tools:local \
+    php artisan scramble:export --path="/app/${schema##*/}" --fail-on-unknown --no-interaction
+docker run --rm -v "$schema:/tmp/orval-openapi.json:ro" \
+    "${output[@]}" tavern-web:dev pnpm "$operation"

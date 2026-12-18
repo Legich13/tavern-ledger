@@ -1,0 +1,28 @@
+#!/bin/sh
+set -eu
+if [ "$1" = "init-db-password" ]; then
+    if [ ! -s /db-keys/password ]; then
+        umask 077
+        php -r '$value = (string) getenv("DB_PASSWORD"); echo $value !== "" ? $value : bin2hex(random_bytes(32));' > /db-keys/password.tmp
+        mv /db-keys/password.tmp /db-keys/password
+    elif [ -n "${DB_PASSWORD:-}" ] && [ "$DB_PASSWORD" != "$(cat /db-keys/password)" ]; then
+        echo 'DB_PASSWORD differs from the initialized database password.' >&2
+        exit 1
+    fi
+    exit 0
+fi
+DB_PASSWORD=$(cat /db-keys/password)
+export DB_PASSWORD
+
+if [ -z "${APP_KEY:-}" ]; then
+    if [ ! -s /keys/app.key ] && [ "$1" = "migrate" ]; then
+        (umask 077; php -r 'echo "base64:",base64_encode(random_bytes(32));' > /keys/app.key.tmp)
+        mv /keys/app.key.tmp /keys/app.key
+    fi
+    APP_KEY=$(cat /keys/app.key)
+    export APP_KEY
+fi
+if [ "$1" = "migrate" ]; then
+    exec php artisan migrate --force --no-interaction
+fi
+exec "$@"

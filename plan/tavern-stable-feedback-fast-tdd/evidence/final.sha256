@@ -1,0 +1,4 @@
+931c80d4d9fd78b882134b7af2d83272b246522f13196f8600d8ce196f787f46  docs/frontend/TESTING.md
+c1222e7c0c6dabb7d8da21e95112367641ea648bb481dfe32a00885d84d232db  frontend/src/app/globals.css
+234b554a2f765ae5975ba6d1d7f89ffb9e385aa11635705d356b7a60ba0dd5f3  frontend/src/zones/web/counter.tsx
+1a15836935db21e338a9084148cd494987eb29daf26be5cafcbce451a13cc63e  frontend/tests/e2e/tavern.spec.ts

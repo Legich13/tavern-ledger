@@ -1,0 +1,14 @@
+.next/
+node_modules/
+.pnpm-store/
+coverage/
+dist/
+out/
+*.tsbuildinfo
+test-results/
+playwright-report/
+src/shared/api/generated/
+src/shared/api/.generated-check/
+next-env.d.ts
+pnpm-lock.yaml
+AGENTS.md

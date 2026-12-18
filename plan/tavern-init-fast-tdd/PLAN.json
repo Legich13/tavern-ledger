@@ -1,0 +1,650 @@
+{
+  "protocolVersion": "FAST_STRICT/2",
+  "planId": "tavern-init-fast-tdd",
+  "slug": "tavern-init",
+  "revision": 1,
+  "supersedes": null,
+  "title": "Запуск таверны одной командой",
+  "goal": "После скачивания проекта запустить кассу с демоданными и получить адреса без ручной настройки.",
+  "createdAt": "2026-12-18T08:31:52Z",
+  "architecture": {
+    "path": "ARCHITECTURE.md",
+    "sha256": "215d33520c00c82d9ac37a86d07e00f35697ee31523a4b102a5c784edb3306d2",
+    "ruleIds": [
+      "ARCH-API-001",
+      "ARCH-MOD-001",
+      "ARCH-OPS-001",
+      "ARCH-PLAN-001",
+      "ARCH-PLAN-003",
+      "ARCH-PLAN-005",
+      "ARCH-PLAN-006"
+    ]
+  },
+  "protocol": {
+    "path": "plan/FAST_STRICT_V2.md",
+    "sha256": "e11c0efe9db74953905f04b964f3ee3be9cd5ba4ab7714650d9a6a3dcaccd10f"
+  },
+  "scope": {
+    "in": [
+      "make init, запуск и диагностика",
+      "Проверки изоляции и документация"
+    ],
+    "out": [
+      "Изменения API, схемы БД и клиентского кода",
+      "Публикация дополнительных портов"
+    ]
+  },
+  "requirements": [
+    {
+      "id": "REQ-001",
+      "type": "functional",
+      "statement": "Запустить кассу командой make init после скачивания проекта.",
+      "acceptance": [
+        {
+          "id": "AC-001",
+          "statement": "Проверены Docker и Compose. Создан корневой .env из шаблона, образы собраны, миграции применены, доступны три героя и четыре товара."
+        },
+        {
+          "id": "AC-002",
+          "statement": "При первом запуске выбран 8088 или свободный порт Docker при конфликте. Используемый порт записан в новый файл, совпадает с APP_URL и ссылками."
+        }
+      ]
+    },
+    {
+      "id": "REQ-002",
+      "type": "constraint",
+      "statement": "Сохранить локальную конфигурацию, данные и границы сети.",
+      "acceptance": [
+        {
+          "id": "AC-003",
+          "statement": "Повторный запуск сохраняет настройки, пароль, ключ, баланс, остаток и результат операции. Явный порт имеет приоритет."
+        },
+        {
+          "id": "AC-004",
+          "statement": "Секретов в сводке нет. Только шлюз доступен на loopback. При ошибке возвращается ненулевой код с подсказкой."
+        }
+      ]
+    },
+    {
+      "id": "REQ-003",
+      "type": "functional",
+      "statement": "Показать готовность и доступные адреса в терминале.",
+      "acceptance": [
+        {
+          "id": "AC-005",
+          "statement": "После ожидания выведены состояния шести контейнеров, внутренние порты, семь URL, два метода POST и команды управления. В интерактивном терминале есть цвет."
+        },
+        {
+          "id": "AC-006",
+          "statement": "README и справочники объясняют первый и повторный запуск, выбор порта и диагностику."
+        }
+      ]
+    }
+  ],
+  "tasks": [
+    {
+      "id": "TASK-001",
+      "stage": "000",
+      "title": "Доступ к кассе",
+      "objective": "Сверить сценарий первого запуска, маршруты и внешние адреса.",
+      "agentRole": "business_system",
+      "executionMode": "read_only_subagent",
+      "dependsOn": [],
+      "ownedPaths": [],
+      "createPaths": [],
+      "deletePaths": [],
+      "verificationMode": "inspection",
+      "checks": [
+        {
+          "id": "CHECK-001",
+          "kind": "inspection",
+          "command": "Сверить сценарий первого запуска, маршруты и внешние адреса",
+          "expected": "Выбраны доступные ссылки и правила при конфликте порта."
+        }
+      ],
+      "skills": [
+        {
+          "id": "ponytail:ponytail",
+          "applyAt": [
+            "analysis"
+          ],
+          "purpose": "Выбрать краткий вывод",
+          "expectedOutcome": "Список полезных адресов"
+        },
+        {
+          "id": "docker",
+          "applyAt": [
+            "analysis"
+          ],
+          "purpose": "Проверить маршрутизацию сервисов",
+          "expectedOutcome": "Отделены внешние порты от внутренних"
+        }
+      ],
+      "requirementIds": [
+        "REQ-001",
+        "REQ-002",
+        "REQ-003"
+      ],
+      "acceptanceIds": [
+        "AC-001",
+        "AC-002",
+        "AC-003",
+        "AC-004",
+        "AC-005",
+        "AC-006"
+      ]
+    },
+    {
+      "id": "TASK-002",
+      "stage": "000",
+      "title": "Порядок запуска",
+      "objective": "Сверить Make, Compose, миграции и хранение настроек.",
+      "agentRole": "architecture_codebase",
+      "executionMode": "read_only_subagent",
+      "dependsOn": [],
+      "ownedPaths": [],
+      "createPaths": [],
+      "deletePaths": [],
+      "verificationMode": "inspection",
+      "checks": [
+        {
+          "id": "CHECK-002",
+          "kind": "inspection",
+          "command": "Сверить Make, Compose, миграции и хранение настроек",
+          "expected": "Найден общий путь сборки и подготовки БД."
+        }
+      ],
+      "skills": [
+        {
+          "id": "ponytail:ponytail",
+          "applyAt": [
+            "analysis"
+          ],
+          "purpose": "Сократить изменения",
+          "expectedOutcome": "Переиспользовать текущий запуск"
+        },
+        {
+          "id": "docker",
+          "applyAt": [
+            "analysis"
+          ],
+          "purpose": "Проверить порядок сервисов",
+          "expectedOutcome": "Подтвержден путь чистого старта"
+        },
+        {
+          "id": "devops",
+          "applyAt": [
+            "analysis"
+          ],
+          "purpose": "Оценить готовность",
+          "expectedOutcome": "Определены сбои запуска"
+        }
+      ],
+      "requirementIds": [
+        "REQ-001",
+        "REQ-002",
+        "REQ-003"
+      ],
+      "acceptanceIds": [
+        "AC-001",
+        "AC-002",
+        "AC-003",
+        "AC-004",
+        "AC-005",
+        "AC-006"
+      ]
+    },
+    {
+      "id": "TASK-003",
+      "stage": "000",
+      "title": "Изоляция проверок",
+      "objective": "Проверить сценарии занятого порта и перезапуска.",
+      "agentRole": "qa_risk",
+      "executionMode": "read_only_subagent",
+      "dependsOn": [],
+      "ownedPaths": [],
+      "createPaths": [],
+      "deletePaths": [],
+      "verificationMode": "inspection",
+      "checks": [
+        {
+          "id": "CHECK-003",
+          "kind": "inspection",
+          "command": "Проверить сценарии занятого порта и перезапуска",
+          "expected": "Определены наблюдаемые признаки сохранности настроек и данных."
+        }
+      ],
+      "skills": [
+        {
+          "id": "ponytail:ponytail",
+          "applyAt": [
+            "analysis"
+          ],
+          "purpose": "Выбрать минимум проверок",
+          "expectedOutcome": "Нет дублирования стендов"
+        },
+        {
+          "id": "bash-defensive-patterns",
+          "applyAt": [
+            "analysis"
+          ],
+          "purpose": "Изоляция теста",
+          "expectedOutcome": "Безопасные проверки скрипта"
+        },
+        {
+          "id": "postgresql-best-practices",
+          "applyAt": [
+            "analysis"
+          ],
+          "purpose": "Сохранность данных",
+          "expectedOutcome": "Повтор не портит БД"
+        }
+      ],
+      "requirementIds": [
+        "REQ-001",
+        "REQ-002",
+        "REQ-003"
+      ],
+      "acceptanceIds": [
+        "AC-001",
+        "AC-002",
+        "AC-003",
+        "AC-004",
+        "AC-005",
+        "AC-006"
+      ]
+    },
+    {
+      "id": "TASK-004",
+      "stage": "001",
+      "title": "Исходный манифест",
+      "objective": "Определить состав изменения.",
+      "agentRole": "baseline",
+      "executionMode": "orchestrator",
+      "dependsOn": [
+        "TASK-001",
+        "TASK-002",
+        "TASK-003"
+      ],
+      "ownedPaths": [],
+      "createPaths": [],
+      "deletePaths": [],
+      "verificationMode": "inspection",
+      "checks": [
+        {
+          "id": "CHECK-004",
+          "kind": "inspection",
+          "command": "Вычислить SHA-256 рабочих файлов до изменений",
+          "expected": "Новый скрипт отмечен MISSING."
+        }
+      ],
+      "skills": [
+        {
+          "id": "ponytail:ponytail",
+          "applyAt": [
+            "design"
+          ],
+          "purpose": "Ограничить объём",
+          "expectedOutcome": "Один механизм запуска"
+        },
+        {
+          "id": "business-task-to-delivery-plan",
+          "applyAt": [
+            "design"
+          ],
+          "purpose": "Уточнить цель",
+          "expectedOutcome": "Критерии запуска с нуля"
+        },
+        {
+          "id": "writing-plans",
+          "applyAt": [
+            "design"
+          ],
+          "purpose": "Определить порядок действий",
+          "expectedOutcome": "Проверяемые этапы"
+        },
+        {
+          "id": "architect-review",
+          "applyAt": [
+            "design"
+          ],
+          "purpose": "Проверить архитектуру",
+          "expectedOutcome": "Сохранены границы Compose"
+        },
+        {
+          "id": "codebase-design",
+          "applyAt": [
+            "design"
+          ],
+          "purpose": "Определить владельца запуска",
+          "expectedOutcome": "Сборка остаётся в dev-up"
+        }
+      ],
+      "requirementIds": [
+        "REQ-001",
+        "REQ-002",
+        "REQ-003"
+      ],
+      "acceptanceIds": [
+        "AC-001",
+        "AC-002",
+        "AC-003",
+        "AC-004",
+        "AC-005",
+        "AC-006"
+      ]
+    },
+    {
+      "id": "TASK-005",
+      "stage": "002",
+      "title": "Инициализация и сводка",
+      "objective": "Добавить изолированный тест и команду запуска с адресами.",
+      "agentRole": "infrastructure",
+      "executionMode": "orchestrator",
+      "dependsOn": [
+        "TASK-004"
+      ],
+      "ownedPaths": [
+        "Makefile",
+        "scripts/init",
+        "scripts/test-stack"
+      ],
+      "createPaths": [
+        "scripts/init"
+      ],
+      "deletePaths": [],
+      "verificationMode": "contract",
+      "checks": [
+        {
+          "id": "CHECK-005",
+          "kind": "contract",
+          "command": "make dev-init-check",
+          "expected": "Изолированный проект запускается через init, проверки адресов, порта и сохранности данных проходят."
+        }
+      ],
+      "skills": [
+        {
+          "id": "ponytail:ponytail",
+          "applyAt": [
+            "red",
+            "green",
+            "refactor",
+            "verification"
+          ],
+          "purpose": "Ограничить объём",
+          "expectedOutcome": "Один механизм запуска"
+        },
+        {
+          "id": "docker",
+          "applyAt": [
+            "red",
+            "green",
+            "refactor",
+            "verification"
+          ],
+          "purpose": "Проверить Compose и публикацию портов",
+          "expectedOutcome": "Сервисы готовы, виден только шлюз"
+        },
+        {
+          "id": "devops",
+          "applyAt": [
+            "red",
+            "green",
+            "refactor",
+            "verification"
+          ],
+          "purpose": "Проверить работу с окружением",
+          "expectedOutcome": "Первый и повторный запуск воспроизводимы"
+        },
+        {
+          "id": "bash-defensive-patterns",
+          "applyAt": [
+            "red",
+            "green",
+            "refactor",
+            "verification"
+          ],
+          "purpose": "Обработать ошибки",
+          "expectedOutcome": "Сохранены настройки и код отказа"
+        },
+        {
+          "id": "postgresql-best-practices",
+          "applyAt": [
+            "red",
+            "green",
+            "refactor",
+            "verification"
+          ],
+          "purpose": "Проверить сохранение данных",
+          "expectedOutcome": "Миграции и повторы без сброса"
+        },
+        {
+          "id": "secret-scanner",
+          "applyAt": [
+            "red",
+            "green",
+            "refactor",
+            "verification"
+          ],
+          "purpose": "Исключить вывод секретов",
+          "expectedOutcome": "Нет ключей и паролей в сводке"
+        }
+      ],
+      "requirementIds": [
+        "REQ-001",
+        "REQ-002",
+        "REQ-003"
+      ],
+      "acceptanceIds": [
+        "AC-001",
+        "AC-002",
+        "AC-003",
+        "AC-004",
+        "AC-005",
+        "AC-006"
+      ]
+    },
+    {
+      "id": "TASK-006",
+      "stage": "004",
+      "title": "Руководство по запуску",
+      "objective": "Обновить инструкции и проверить ограничения Compose.",
+      "agentRole": "documentation",
+      "executionMode": "orchestrator",
+      "dependsOn": [
+        "TASK-005"
+      ],
+      "ownedPaths": [
+        "README.md",
+        "docs/COMMANDS.md",
+        "docs/INFRASTRUCTURE.md"
+      ],
+      "createPaths": [],
+      "deletePaths": [],
+      "verificationMode": "inspection",
+      "checks": [
+        {
+          "id": "CHECK-006",
+          "kind": "inspection",
+          "command": "make dev-stack-check",
+          "expected": "Проверены зависимости, настройки и доступ только через шлюз."
+        }
+      ],
+      "skills": [
+        {
+          "id": "ponytail:ponytail",
+          "applyAt": [
+            "verification"
+          ],
+          "purpose": "Ограничить объём",
+          "expectedOutcome": "Один механизм запуска"
+        },
+        {
+          "id": "docker",
+          "applyAt": [
+            "verification"
+          ],
+          "purpose": "Проверить Compose и публикацию портов",
+          "expectedOutcome": "Сервисы готовы, виден только шлюз"
+        },
+        {
+          "id": "devops",
+          "applyAt": [
+            "verification"
+          ],
+          "purpose": "Проверить работу с окружением",
+          "expectedOutcome": "Первый и повторный запуск воспроизводимы"
+        }
+      ],
+      "requirementIds": [
+        "REQ-001",
+        "REQ-002",
+        "REQ-003"
+      ],
+      "acceptanceIds": [
+        "AC-001",
+        "AC-002",
+        "AC-003",
+        "AC-004",
+        "AC-005",
+        "AC-006"
+      ]
+    }
+  ],
+  "gates": [
+    {
+      "id": "GATE-PRECOMMIT",
+      "stage": "005",
+      "command": "make pre-commit"
+    },
+    {
+      "id": "GATE-QUALITY",
+      "stage": "005",
+      "command": "make quality"
+    }
+  ],
+  "reviewAxes": [
+    {
+      "id": "REV-SECURITY-PRIVACY-DATA",
+      "title": "Security / Privacy / Data / PostgreSQL",
+      "skills": [
+        {
+          "id": "ponytail:ponytail",
+          "applyAt": [
+            "review"
+          ],
+          "purpose": "Ограничить объём",
+          "expectedOutcome": "Один механизм запуска"
+        },
+        {
+          "id": "ponytail:ponytail-review",
+          "applyAt": [
+            "review"
+          ],
+          "purpose": "Проверить риски изменения",
+          "expectedOutcome": "Вердикт с обоснованием"
+        },
+        {
+          "id": "secret-scanner",
+          "applyAt": [
+            "review"
+          ],
+          "purpose": "Исключить вывод секретов",
+          "expectedOutcome": "Нет ключей и паролей в сводке"
+        },
+        {
+          "id": "postgresql-best-practices",
+          "applyAt": [
+            "review"
+          ],
+          "purpose": "Проверить сохранение данных",
+          "expectedOutcome": "Миграции и повторы без сброса"
+        }
+      ]
+    },
+    {
+      "id": "REV-ARCHITECTURE-API-PONYTAIL",
+      "title": "Architecture / API / Ponytail",
+      "skills": [
+        {
+          "id": "ponytail:ponytail",
+          "applyAt": [
+            "review"
+          ],
+          "purpose": "Ограничить объём",
+          "expectedOutcome": "Один механизм запуска"
+        },
+        {
+          "id": "ponytail:ponytail-review",
+          "applyAt": [
+            "review"
+          ],
+          "purpose": "Проверить риски изменения",
+          "expectedOutcome": "Вердикт с обоснованием"
+        },
+        {
+          "id": "architect-review",
+          "applyAt": [
+            "review"
+          ],
+          "purpose": "Проверить архитектуру",
+          "expectedOutcome": "Сохранены границы Compose"
+        },
+        {
+          "id": "codebase-design",
+          "applyAt": [
+            "review"
+          ],
+          "purpose": "Определить владельца запуска",
+          "expectedOutcome": "Сборка остаётся в dev-up"
+        },
+        {
+          "id": "docker",
+          "applyAt": [
+            "review"
+          ],
+          "purpose": "Проверить Compose и публикацию портов",
+          "expectedOutcome": "Сервисы готовы, виден только шлюз"
+        }
+      ]
+    },
+    {
+      "id": "REV-SPEC-TDD-UX-A11Y",
+      "title": "Spec / TDD / UX / a11y",
+      "skills": [
+        {
+          "id": "ponytail:ponytail",
+          "applyAt": [
+            "review"
+          ],
+          "purpose": "Ограничить объём",
+          "expectedOutcome": "Один механизм запуска"
+        },
+        {
+          "id": "ponytail:ponytail-review",
+          "applyAt": [
+            "review"
+          ],
+          "purpose": "Проверить риски изменения",
+          "expectedOutcome": "Вердикт с обоснованием"
+        },
+        {
+          "id": "bash-defensive-patterns",
+          "applyAt": [
+            "review"
+          ],
+          "purpose": "Обработать ошибки",
+          "expectedOutcome": "Сохранены настройки и код отказа"
+        },
+        {
+          "id": "devops",
+          "applyAt": [
+            "review"
+          ],
+          "purpose": "Проверить работу с окружением",
+          "expectedOutcome": "Первый и повторный запуск воспроизводимы"
+        }
+      ]
+    }
+  ]
+}

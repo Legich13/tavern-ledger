@@ -1,0 +1,984 @@
+{
+  "protocolVersion": "FAST_STRICT/2",
+  "planId": "tavern-cors-fast-tdd",
+  "slug": "tavern-cors",
+  "revision": 1,
+  "supersedes": null,
+  "title": "Ограничение CORS для API таверны",
+  "goal": "Оставить доступ из браузера с localhost на порту кассы и дать владельцу стенда возможность добавить доверенные сайты через .env.",
+  "createdAt": "2026-12-17T16:29:12Z",
+  "architecture": {
+    "path": "ARCHITECTURE.md",
+    "sha256": "215d33520c00c82d9ac37a86d07e00f35697ee31523a4b102a5c784edb3306d2",
+    "ruleIds": [
+      "ARCH-API-001",
+      "ARCH-API-002",
+      "ARCH-MOD-001",
+      "ARCH-OPS-001",
+      "ARCH-PLAN-001",
+      "ARCH-PLAN-003",
+      "ARCH-PLAN-005",
+      "ARCH-PLAN-006"
+    ]
+  },
+  "protocol": {
+    "path": "plan/FAST_STRICT_V2.md",
+    "sha256": "e11c0efe9db74953905f04b964f3ee3be9cd5ba4ab7714650d9a6a3dcaccd10f"
+  },
+  "scope": {
+    "in": [
+      "Настройка Laravel для api/* и проверки CORS",
+      "Передача адресов через Compose, пример и документация"
+    ],
+    "out": [
+      "Авторизация, предметные правила, клиент и данные",
+      "Публикация в сети, настройки Nginx и Git"
+    ]
+  },
+  "requirements": [
+    {
+      "id": "REQ-001",
+      "type": "functional",
+      "statement": "Разрешать только точные источники.",
+      "acceptance": [
+        {
+          "id": "AC-001",
+          "statement": "По умолчанию разрешён http://localhost:8088. При смене порта приложение разрешает новый адрес и исключает старый."
+        },
+        {
+          "id": "AC-002",
+          "statement": "Чужой домен, другой порт, 127.0.0.1 и null не получают разрешение CORS по умолчанию."
+        },
+        {
+          "id": "AC-003",
+          "statement": "Список CORS_ALLOWED_ORIGINS дополняет локальный адрес. Учитываются только корректные HTTP(S) источники без масок, путей и данных пользователя. Пустое значение сохраняет локальный режим."
+        }
+      ]
+    },
+    {
+      "id": "REQ-002",
+      "type": "functional",
+      "statement": "Применить политику Laravel к api/* и сохранить существующие операции.",
+      "acceptance": [
+        {
+          "id": "AC-004",
+          "statement": "Доступны GET и POST с Accept и Content-Type без credentials. Проверены чтение и предзапросы OPTIONS для покупки и лута."
+        },
+        {
+          "id": "AC-005",
+          "statement": "Штатная касса и ошибки API работают с прежним контрактом, маршруты за пределами API не приобретают разрешений."
+        }
+      ]
+    },
+    {
+      "id": "REQ-003",
+      "type": "constraint",
+      "statement": "Сделать настройку воспроизводимой в Docker.",
+      "acceptance": [
+        {
+          "id": "AC-006",
+          "statement": "Compose передаёт список и APP_URL на порту TAVERN_PORT. Шлюз остаётся на loopback, тесты изолированы от пользовательского списка."
+        },
+        {
+          "id": "AC-007",
+          "statement": "В .env.example значение пустое. Документация содержит пример, ограничения и применение через make dev-up."
+        }
+      ]
+    }
+  ],
+  "tasks": [
+    {
+      "id": "TASK-001",
+      "stage": "000",
+      "title": "Подтвердить разрешённые адреса",
+      "objective": "Сверить согласованную настройку с кассой.",
+      "agentRole": "business_system",
+      "executionMode": "read_only_subagent",
+      "dependsOn": [],
+      "ownedPaths": [],
+      "createPaths": [],
+      "deletePaths": [],
+      "verificationMode": "inspection",
+      "checks": [
+        {
+          "id": "CHECK-001",
+          "kind": "inspection",
+          "command": "Сверка требований пользователя с адресом кассы и ТЗ",
+          "expected": "Уточнены локальный адрес и способ расширения списка."
+        }
+      ],
+      "skills": [
+        {
+          "id": "ponytail:ponytail",
+          "applyAt": [
+            "analysis"
+          ],
+          "purpose": "ограничить объём",
+          "expectedOutcome": "только нужные изменения"
+        },
+        {
+          "id": "business-task-to-delivery-plan",
+          "applyAt": [
+            "analysis"
+          ],
+          "purpose": "разобрать запрос",
+          "expectedOutcome": "проверяемые критерии"
+        },
+        {
+          "id": "writing-plans",
+          "applyAt": [
+            "analysis"
+          ],
+          "purpose": "определить шаги",
+          "expectedOutcome": "воспроизводимый порядок"
+        },
+        {
+          "id": "architect-review",
+          "applyAt": [
+            "analysis"
+          ],
+          "purpose": "сверить ответственность",
+          "expectedOutcome": "один владелец CORS"
+        },
+        {
+          "id": "codebase-design",
+          "applyAt": [
+            "analysis"
+          ],
+          "purpose": "проверить точки включения",
+          "expectedOutcome": "используется штатный обработчик"
+        }
+      ],
+      "requirementIds": [
+        "REQ-001",
+        "REQ-002",
+        "REQ-003"
+      ],
+      "acceptanceIds": [
+        "AC-001",
+        "AC-002",
+        "AC-003",
+        "AC-004",
+        "AC-005",
+        "AC-006",
+        "AC-007"
+      ]
+    },
+    {
+      "id": "TASK-002",
+      "stage": "000",
+      "title": "Найти владельца политики",
+      "objective": "Проверить Laravel, обработчик и шлюз.",
+      "agentRole": "architecture_codebase",
+      "executionMode": "read_only_subagent",
+      "dependsOn": [],
+      "ownedPaths": [],
+      "createPaths": [],
+      "deletePaths": [],
+      "verificationMode": "inspection",
+      "checks": [
+        {
+          "id": "CHECK-002",
+          "kind": "inspection",
+          "command": "Анализ конфигурации Laravel и поведения Fruitcake",
+          "expected": "Выбрана единая точка настройки и критерий отказа."
+        }
+      ],
+      "skills": [
+        {
+          "id": "ponytail:ponytail",
+          "applyAt": [
+            "analysis"
+          ],
+          "purpose": "ограничить объём",
+          "expectedOutcome": "только нужные изменения"
+        },
+        {
+          "id": "architect-review",
+          "applyAt": [
+            "analysis"
+          ],
+          "purpose": "сверить ответственность",
+          "expectedOutcome": "один владелец CORS"
+        },
+        {
+          "id": "codebase-design",
+          "applyAt": [
+            "analysis"
+          ],
+          "purpose": "проверить точки включения",
+          "expectedOutcome": "используется штатный обработчик"
+        }
+      ],
+      "requirementIds": [
+        "REQ-001",
+        "REQ-002"
+      ],
+      "acceptanceIds": [
+        "AC-001",
+        "AC-002",
+        "AC-003",
+        "AC-004",
+        "AC-005"
+      ]
+    },
+    {
+      "id": "TASK-003",
+      "stage": "000",
+      "title": "Определить риски проверок",
+      "objective": "Разделить проверки Compose и HTTP.",
+      "agentRole": "qa_risk",
+      "executionMode": "read_only_subagent",
+      "dependsOn": [],
+      "ownedPaths": [],
+      "createPaths": [],
+      "deletePaths": [],
+      "verificationMode": "inspection",
+      "checks": [
+        {
+          "id": "CHECK-003",
+          "kind": "inspection",
+          "command": "Проверка изоляции и покрытия сценариев CORS",
+          "expected": "Предусмотрены независимые проверки параметров и браузерных разрешений."
+        }
+      ],
+      "skills": [
+        {
+          "id": "ponytail:ponytail",
+          "applyAt": [
+            "analysis"
+          ],
+          "purpose": "ограничить объём",
+          "expectedOutcome": "только нужные изменения"
+        },
+        {
+          "id": "docker",
+          "applyAt": [
+            "analysis"
+          ],
+          "purpose": "проверить модель Compose",
+          "expectedOutcome": "настройка доходит до PHP"
+        },
+        {
+          "id": "devops",
+          "applyAt": [
+            "analysis"
+          ],
+          "purpose": "проверить границы стендов",
+          "expectedOutcome": "локальный доступ сохранён"
+        },
+        {
+          "id": "bash-defensive-patterns",
+          "applyAt": [
+            "analysis"
+          ],
+          "purpose": "изолировать значения проверок",
+          "expectedOutcome": "детерминированная проверка"
+        },
+        {
+          "id": "postgresql-best-practices",
+          "applyAt": [
+            "analysis"
+          ],
+          "purpose": "сохранить изоляцию БД",
+          "expectedOutcome": "рабочие данные не затрагиваются"
+        },
+        {
+          "id": "testing-best-practices",
+          "applyAt": [
+            "analysis"
+          ],
+          "purpose": "проверить наблюдаемое поведение",
+          "expectedOutcome": "сценарии допуска и отказа"
+        },
+        {
+          "id": "tdd",
+          "applyAt": [
+            "analysis"
+          ],
+          "purpose": "разделить тест и реализацию",
+          "expectedOutcome": "проверяемая история попыток"
+        }
+      ],
+      "requirementIds": [
+        "REQ-001",
+        "REQ-002",
+        "REQ-003"
+      ],
+      "acceptanceIds": [
+        "AC-001",
+        "AC-002",
+        "AC-003",
+        "AC-004",
+        "AC-005",
+        "AC-006",
+        "AC-007"
+      ]
+    },
+    {
+      "id": "TASK-004",
+      "stage": "001",
+      "title": "Сохранить исходные хеши",
+      "objective": "Сверить все пути с исходным состоянием.",
+      "agentRole": "coordinator",
+      "executionMode": "orchestrator",
+      "dependsOn": [
+        "TASK-001",
+        "TASK-002",
+        "TASK-003"
+      ],
+      "ownedPaths": [],
+      "createPaths": [],
+      "deletePaths": [],
+      "verificationMode": "inspection",
+      "checks": [
+        {
+          "id": "CHECK-004",
+          "kind": "inspection",
+          "command": "Сверка SHA-256 и MISSING до изменений",
+          "expected": "Итоговый перечень включает два новых файла и шесть существующих."
+        }
+      ],
+      "skills": [
+        {
+          "id": "ponytail:ponytail",
+          "applyAt": [
+            "design"
+          ],
+          "purpose": "ограничить объём",
+          "expectedOutcome": "только нужные изменения"
+        },
+        {
+          "id": "business-task-to-delivery-plan",
+          "applyAt": [
+            "design"
+          ],
+          "purpose": "разобрать запрос",
+          "expectedOutcome": "проверяемые критерии"
+        },
+        {
+          "id": "writing-plans",
+          "applyAt": [
+            "design"
+          ],
+          "purpose": "определить шаги",
+          "expectedOutcome": "воспроизводимый порядок"
+        },
+        {
+          "id": "architect-review",
+          "applyAt": [
+            "design"
+          ],
+          "purpose": "сверить ответственность",
+          "expectedOutcome": "один владелец CORS"
+        },
+        {
+          "id": "codebase-design",
+          "applyAt": [
+            "design"
+          ],
+          "purpose": "проверить точки включения",
+          "expectedOutcome": "используется штатный обработчик"
+        }
+      ],
+      "requirementIds": [
+        "REQ-001",
+        "REQ-002",
+        "REQ-003"
+      ],
+      "acceptanceIds": [
+        "AC-001",
+        "AC-002",
+        "AC-003",
+        "AC-004",
+        "AC-005",
+        "AC-006",
+        "AC-007"
+      ]
+    },
+    {
+      "id": "TASK-005",
+      "stage": "002",
+      "title": "Ограничить доступ к API через CORS",
+      "objective": "Настроить разрешения для точных адресов и проверить реальные ответы.",
+      "agentRole": "backend",
+      "executionMode": "writer",
+      "dependsOn": [
+        "TASK-004"
+      ],
+      "ownedPaths": [
+        "backend/config/cors.php",
+        "backend/tests/Feature/CorsTest.php"
+      ],
+      "createPaths": [
+        "backend/config/cors.php",
+        "backend/tests/Feature/CorsTest.php"
+      ],
+      "deletePaths": [],
+      "verificationMode": "tdd",
+      "checks": [
+        {
+          "id": "CHECK-005",
+          "kind": "tdd",
+          "command": "make dev-test-filter filter=CorsTest",
+          "expected": "На RED виден общий доступ. На GREEN и QA точные источники разрешены, лишние исключены."
+        }
+      ],
+      "skills": [
+        {
+          "id": "ponytail:ponytail",
+          "applyAt": [
+            "red",
+            "green",
+            "refactor",
+            "verification"
+          ],
+          "purpose": "ограничить объём",
+          "expectedOutcome": "только нужные изменения"
+        },
+        {
+          "id": "laravel-development",
+          "applyAt": [
+            "red",
+            "green",
+            "refactor",
+            "verification"
+          ],
+          "purpose": "настроить Laravel",
+          "expectedOutcome": "встроенный HandleCors"
+        },
+        {
+          "id": "php-best-practices",
+          "applyAt": [
+            "red",
+            "green",
+            "refactor",
+            "verification"
+          ],
+          "purpose": "проверить входные строки",
+          "expectedOutcome": "корректные HTTP(S) адреса"
+        },
+        {
+          "id": "laravel:tdd-with-pest",
+          "applyAt": [
+            "red",
+            "green",
+            "refactor",
+            "verification"
+          ],
+          "purpose": "начать с HTTP-теста",
+          "expectedOutcome": "зафиксирован исходный дефект"
+        },
+        {
+          "id": "laravel-testing",
+          "applyAt": [
+            "red",
+            "green",
+            "refactor",
+            "verification"
+          ],
+          "purpose": "проверить HTTP-ответы",
+          "expectedOutcome": "проверены заголовки CORS"
+        },
+        {
+          "id": "laravel:quality-checks",
+          "applyAt": [
+            "red",
+            "green",
+            "refactor",
+            "verification"
+          ],
+          "purpose": "сверить стиль и типы",
+          "expectedOutcome": "готовность к проверкам PHP"
+        },
+        {
+          "id": "laravel-best-practices",
+          "applyAt": [
+            "red",
+            "green",
+            "refactor",
+            "verification"
+          ],
+          "purpose": "сохранить границы проекта",
+          "expectedOutcome": "настройки в config"
+        },
+        {
+          "id": "pest-testing",
+          "applyAt": [
+            "red",
+            "green",
+            "refactor",
+            "verification"
+          ],
+          "purpose": "описать сценарии на русском",
+          "expectedOutcome": "точечный набор Pest"
+        },
+        {
+          "id": "laravel:routes-best-practices",
+          "applyAt": [
+            "red",
+            "green",
+            "refactor",
+            "verification"
+          ],
+          "purpose": "проверить пути API",
+          "expectedOutcome": "отсутствие лишних маршрутов"
+        },
+        {
+          "id": "openapi",
+          "applyAt": [
+            "red",
+            "green",
+            "refactor",
+            "verification"
+          ],
+          "purpose": "сверить контракт",
+          "expectedOutcome": "формат ответов сохранён"
+        },
+        {
+          "id": "testing-best-practices",
+          "applyAt": [
+            "red",
+            "green",
+            "refactor",
+            "verification"
+          ],
+          "purpose": "проверить наблюдаемое поведение",
+          "expectedOutcome": "сценарии допуска и отказа"
+        }
+      ],
+      "requirementIds": [
+        "REQ-001",
+        "REQ-002"
+      ],
+      "acceptanceIds": [
+        "AC-001",
+        "AC-002",
+        "AC-003",
+        "AC-004",
+        "AC-005"
+      ]
+    },
+    {
+      "id": "TASK-006",
+      "stage": "002",
+      "title": "Передать настройку в Docker",
+      "objective": "Проверить нестандартный порт и список сайтов, изолировать тестовый стенд.",
+      "agentRole": "infrastructure",
+      "executionMode": "writer",
+      "dependsOn": [
+        "TASK-004"
+      ],
+      "ownedPaths": [
+        ".env.example",
+        "docker-compose.yml",
+        "scripts/check-stack",
+        "scripts/test-stack"
+      ],
+      "createPaths": [],
+      "deletePaths": [],
+      "verificationMode": "contract",
+      "checks": [
+        {
+          "id": "CHECK-006",
+          "kind": "contract",
+          "command": "make dev-stack-check",
+          "expected": "Сначала отсутствует список в модели Compose. Затем список передан, адрес совпадает с портом, шлюз локальный."
+        }
+      ],
+      "skills": [
+        {
+          "id": "ponytail:ponytail",
+          "applyAt": [
+            "red",
+            "green",
+            "refactor",
+            "verification"
+          ],
+          "purpose": "ограничить объём",
+          "expectedOutcome": "только нужные изменения"
+        },
+        {
+          "id": "docker",
+          "applyAt": [
+            "red",
+            "green",
+            "refactor",
+            "verification"
+          ],
+          "purpose": "проверить модель Compose",
+          "expectedOutcome": "настройка доходит до PHP"
+        },
+        {
+          "id": "devops",
+          "applyAt": [
+            "red",
+            "green",
+            "refactor",
+            "verification"
+          ],
+          "purpose": "проверить границы стендов",
+          "expectedOutcome": "локальный доступ сохранён"
+        },
+        {
+          "id": "bash-defensive-patterns",
+          "applyAt": [
+            "red",
+            "green",
+            "refactor",
+            "verification"
+          ],
+          "purpose": "изолировать значения проверок",
+          "expectedOutcome": "детерминированная проверка"
+        },
+        {
+          "id": "postgresql-best-practices",
+          "applyAt": [
+            "red",
+            "green",
+            "refactor",
+            "verification"
+          ],
+          "purpose": "сохранить изоляцию БД",
+          "expectedOutcome": "рабочие данные не затрагиваются"
+        },
+        {
+          "id": "testing-best-practices",
+          "applyAt": [
+            "red",
+            "green",
+            "refactor",
+            "verification"
+          ],
+          "purpose": "проверить наблюдаемое поведение",
+          "expectedOutcome": "сценарии допуска и отказа"
+        },
+        {
+          "id": "tdd",
+          "applyAt": [
+            "red",
+            "green",
+            "refactor",
+            "verification"
+          ],
+          "purpose": "разделить тест и реализацию",
+          "expectedOutcome": "проверяемая история попыток"
+        }
+      ],
+      "requirementIds": [
+        "REQ-001",
+        "REQ-003"
+      ],
+      "acceptanceIds": [
+        "AC-001",
+        "AC-003",
+        "AC-006",
+        "AC-007"
+      ]
+    },
+    {
+      "id": "TASK-007",
+      "stage": "004",
+      "title": "Описать настройку сайтов",
+      "objective": "Согласовать руководство с конфигурацией.",
+      "agentRole": "documentation",
+      "executionMode": "writer",
+      "dependsOn": [
+        "TASK-005",
+        "TASK-006"
+      ],
+      "ownedPaths": [
+        "README.md",
+        "docs/INFRASTRUCTURE.md"
+      ],
+      "createPaths": [],
+      "deletePaths": [],
+      "verificationMode": "inspection",
+      "checks": [
+        {
+          "id": "CHECK-007",
+          "kind": "inspection",
+          "command": "Сверка README и документации окружения с примером .env и Compose",
+          "expected": "Показаны пустое значение, несколько точных адресов, команда применения и ограничение CORS."
+        }
+      ],
+      "skills": [
+        {
+          "id": "ponytail:ponytail",
+          "applyAt": [
+            "verification"
+          ],
+          "purpose": "ограничить объём",
+          "expectedOutcome": "только нужные изменения"
+        },
+        {
+          "id": "russian-editor",
+          "applyAt": [
+            "verification"
+          ],
+          "purpose": "объяснить настройку",
+          "expectedOutcome": "короткий пример на русском"
+        }
+      ],
+      "requirementIds": [
+        "REQ-001",
+        "REQ-003"
+      ],
+      "acceptanceIds": [
+        "AC-001",
+        "AC-003",
+        "AC-006",
+        "AC-007"
+      ]
+    },
+    {
+      "id": "TASK-008",
+      "stage": "004",
+      "title": "Проверить результат и кассу",
+      "objective": "До полного прогона лично проверить изменения и запустить сценарии кассы.",
+      "agentRole": "coordinator",
+      "executionMode": "orchestrator",
+      "dependsOn": [
+        "TASK-005",
+        "TASK-006",
+        "TASK-007"
+      ],
+      "ownedPaths": [],
+      "createPaths": [],
+      "deletePaths": [],
+      "verificationMode": "inspection",
+      "checks": [
+        {
+          "id": "CHECK-008",
+          "kind": "inspection",
+          "command": "make dev-frontend-e2e",
+          "expected": "Работают покупка, отказ и повтор в обоих профилях."
+        }
+      ],
+      "skills": [
+        {
+          "id": "ponytail:ponytail",
+          "applyAt": [
+            "verification"
+          ],
+          "purpose": "ограничить объём",
+          "expectedOutcome": "только нужные изменения"
+        },
+        {
+          "id": "testing-best-practices",
+          "applyAt": [
+            "verification"
+          ],
+          "purpose": "проверить наблюдаемое поведение",
+          "expectedOutcome": "сценарии допуска и отказа"
+        },
+        {
+          "id": "tdd",
+          "applyAt": [
+            "verification"
+          ],
+          "purpose": "разделить тест и реализацию",
+          "expectedOutcome": "проверяемая история попыток"
+        },
+        {
+          "id": "playwright",
+          "applyAt": [
+            "verification"
+          ],
+          "purpose": "проверить штатную кассу",
+          "expectedOutcome": "работают оба профиля браузера"
+        },
+        {
+          "id": "secret-scanner",
+          "applyAt": [
+            "verification"
+          ],
+          "purpose": "проверить публикуемые файлы",
+          "expectedOutcome": "секреты не попали в отчёты"
+        }
+      ],
+      "requirementIds": [
+        "REQ-001",
+        "REQ-002",
+        "REQ-003"
+      ],
+      "acceptanceIds": [
+        "AC-001",
+        "AC-002",
+        "AC-003",
+        "AC-004",
+        "AC-005",
+        "AC-006",
+        "AC-007"
+      ]
+    }
+  ],
+  "gates": [
+    {
+      "id": "GATE-PRECOMMIT",
+      "stage": "005",
+      "command": "make pre-commit"
+    },
+    {
+      "id": "GATE-QUALITY",
+      "stage": "005",
+      "command": "make quality"
+    }
+  ],
+  "reviewAxes": [
+    {
+      "id": "REV-SECURITY-PRIVACY-DATA",
+      "title": "Security / Privacy / Data / PostgreSQL",
+      "skills": [
+        {
+          "id": "ponytail:ponytail",
+          "applyAt": [
+            "review"
+          ],
+          "purpose": "ограничить объём",
+          "expectedOutcome": "только нужные изменения"
+        },
+        {
+          "id": "code-review",
+          "applyAt": [
+            "review"
+          ],
+          "purpose": "сверить снимок со спецификацией",
+          "expectedOutcome": "обоснованный вердикт"
+        },
+        {
+          "id": "ponytail:ponytail-review",
+          "applyAt": [
+            "review"
+          ],
+          "purpose": "проверить необходимость правок",
+          "expectedOutcome": "нет лишней сложности"
+        },
+        {
+          "id": "secret-scanner",
+          "applyAt": [
+            "review"
+          ],
+          "purpose": "проверить публикуемые файлы",
+          "expectedOutcome": "секреты не попали в отчёты"
+        },
+        {
+          "id": "postgresql-best-practices",
+          "applyAt": [
+            "review"
+          ],
+          "purpose": "сохранить изоляцию БД",
+          "expectedOutcome": "рабочие данные не затрагиваются"
+        }
+      ]
+    },
+    {
+      "id": "REV-ARCHITECTURE-API-PONYTAIL",
+      "title": "Architecture / API / Ponytail",
+      "skills": [
+        {
+          "id": "ponytail:ponytail",
+          "applyAt": [
+            "review"
+          ],
+          "purpose": "ограничить объём",
+          "expectedOutcome": "только нужные изменения"
+        },
+        {
+          "id": "code-review",
+          "applyAt": [
+            "review"
+          ],
+          "purpose": "сверить снимок со спецификацией",
+          "expectedOutcome": "обоснованный вердикт"
+        },
+        {
+          "id": "ponytail:ponytail-review",
+          "applyAt": [
+            "review"
+          ],
+          "purpose": "проверить необходимость правок",
+          "expectedOutcome": "нет лишней сложности"
+        },
+        {
+          "id": "architect-review",
+          "applyAt": [
+            "review"
+          ],
+          "purpose": "сверить ответственность",
+          "expectedOutcome": "один владелец CORS"
+        },
+        {
+          "id": "codebase-design",
+          "applyAt": [
+            "review"
+          ],
+          "purpose": "проверить точки включения",
+          "expectedOutcome": "используется штатный обработчик"
+        },
+        {
+          "id": "openapi",
+          "applyAt": [
+            "review"
+          ],
+          "purpose": "сверить контракт",
+          "expectedOutcome": "формат ответов сохранён"
+        }
+      ]
+    },
+    {
+      "id": "REV-SPEC-TDD-UX-A11Y",
+      "title": "Spec / TDD / UX / a11y",
+      "skills": [
+        {
+          "id": "ponytail:ponytail",
+          "applyAt": [
+            "review"
+          ],
+          "purpose": "ограничить объём",
+          "expectedOutcome": "только нужные изменения"
+        },
+        {
+          "id": "code-review",
+          "applyAt": [
+            "review"
+          ],
+          "purpose": "сверить снимок со спецификацией",
+          "expectedOutcome": "обоснованный вердикт"
+        },
+        {
+          "id": "ponytail:ponytail-review",
+          "applyAt": [
+            "review"
+          ],
+          "purpose": "проверить необходимость правок",
+          "expectedOutcome": "нет лишней сложности"
+        },
+        {
+          "id": "testing-best-practices",
+          "applyAt": [
+            "review"
+          ],
+          "purpose": "проверить наблюдаемое поведение",
+          "expectedOutcome": "сценарии допуска и отказа"
+        },
+        {
+          "id": "tdd",
+          "applyAt": [
+            "review"
+          ],
+          "purpose": "разделить тест и реализацию",
+          "expectedOutcome": "проверяемая история попыток"
+        },
+        {
+          "id": "playwright",
+          "applyAt": [
+            "review"
+          ],
+          "purpose": "проверить штатную кассу",
+          "expectedOutcome": "работают оба профиля браузера"
+        }
+      ]
+    }
+  ]
+}

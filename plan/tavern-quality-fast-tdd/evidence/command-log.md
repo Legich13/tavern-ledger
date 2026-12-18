@@ -1,0 +1,27 @@
+# Command Log
+
+- 2026-12-17T15:04:59Z · EVID-ANALYSIS-001 · Анализ конфигураций и границ запроса · exit 0 · plan/tavern-quality-fast-tdd/evidence/EVID-ANALYSIS-001.md · 79e18767443f2ab3237a23b34f744f8eaa8058530a4f69a7316d4871a7b8cfc3
+- 2026-12-17T15:04:59Z · EVID-ANALYSIS-002 · Проверка зависимостей ESLint и доступных зон · exit 0 · plan/tavern-quality-fast-tdd/evidence/EVID-ANALYSIS-002.md · 76b10f3eed99c3b75a32c1985938ba8d17c71797528e723617c8a15534cd8e9d
+- 2026-12-17T15:04:59Z · EVID-ANALYSIS-003 · Проверка окружения и совместимости с другими планами · exit 0 · plan/tavern-quality-fast-tdd/evidence/EVID-ANALYSIS-003.md · 0b012eabd4abbf11febbc447d3717307775b4df7815fcfe0feebec84f4f171ec
+- 2026-12-17T15:05:02Z · EVID-BASELINE-004 · Сверка файлов по SHA-256 · exit 0 · plan/tavern-quality-fast-tdd/evidence/baseline.sha256 · 1ff5b178a4472b9b9524cbcf050f61bb13406d30a09ee90ea0e3a42e1f79a712
+- 2026-12-17T15:06:23Z · EVID-RED-005 · make dev-test-filter filter=QualityToolsTest · exit 2 · plan/tavern-quality-fast-tdd/evidence/EVID-RED-005.md · a31ebaa7bc1cf7a3e2b312af9ce3f9d2a800644747d042e811b990c17f77e0ec
+- 2026-12-17T15:06:24Z · EVID-RED-007 · make fix · exit 2 · plan/tavern-quality-fast-tdd/evidence/EVID-RED-007.md · 17f693a40d49794edf0e757c63d2c57cb8b1e33c9caddc54dc613258bc84f61b
+- 2026-12-17T15:06:24Z · EVID-RED-006 · make dev-frontend-test-filter files=src/zones/dependency-boundary.test.ts · exit 2 · plan/tavern-quality-fast-tdd/evidence/EVID-RED-006.md · f370970461058dd1650b2ad6cb96f75adcce89a87ec0b47de5e7eef716568cc2
+- 2026-12-17T15:11:22Z · EVID-GREEN-005 · make dev-test-filter filter=QualityToolsTest · exit 0 · plan/tavern-quality-fast-tdd/evidence/EVID-GREEN-005.md · d52912cda66471b645e822549007f8893493885f507d96a17716974cf67a7455
+- 2026-12-17T15:11:23Z · EVID-GREEN-006 · make dev-frontend-test-filter files=src/zones/dependency-boundary.test.ts · exit 0 · plan/tavern-quality-fast-tdd/evidence/EVID-GREEN-006.md · 18ebfe3091b4c68256f23851208d75e29b554b2d58a1993520c97e796e7bf868
+- 2026-12-17T15:11:24Z · EVID-GREEN-007 · make fix · exit 0 · plan/tavern-quality-fast-tdd/evidence/EVID-GREEN-007.md · 04bdd7067de28e8c575a173181ba643746e31c74766fe441d2cbffa54af1f41d
+- 2026-12-17T15:13:00Z · EVID-QA-005 · make dev-test-filter filter=QualityToolsTest · exit 0 · plan/tavern-quality-fast-tdd/evidence/EVID-QA-005.md · 0f9daff98085e03482e9fa2d0f15e6d19f489845c81216106dab0ff7b66804c9
+- 2026-12-17T15:13:01Z · EVID-QA-006 · make dev-frontend-test-filter files=src/zones/dependency-boundary.test.ts · exit 0 · plan/tavern-quality-fast-tdd/evidence/EVID-QA-006.md · 6c22856779150cb6ba9881263c739981b4e364d6b516f88bd659056e53301327
+- 2026-12-17T15:13:02Z · EVID-QA-007 · make fix · exit 0 · plan/tavern-quality-fast-tdd/evidence/EVID-QA-007.md · 52548de408d8e92afa2634eb911f73b62862a0da8f9d4644d994837dbec8c2f6
+- 2026-12-17T15:14:23Z · EVID-GATE-QUALITY-ATTEMPT-001 · make quality · exit 0 · plan/tavern-quality-fast-tdd/evidence/EVID-GATE-QUALITY-ATTEMPT-001.md · f91b0656b1edc6134193257ba1a41430d272de399ae9e1afc4ebab8f4a32d202
+- 2026-12-17T15:17:00Z · EVID-GATE-PRECOMMIT-ATTEMPT-001 · make pre-commit · exit 0 · plan/tavern-quality-fast-tdd/evidence/EVID-GATE-PRECOMMIT-ATTEMPT-001.md · ab1f20f5259579f7270c4fd011be9649b3853fb98a29e6eefccb16b1e09cee8e
+- 2026-12-17T15:17:01Z · EVID-GATE-BROWSER-001 · make dev-frontend-e2e · exit 0 · plan/tavern-quality-fast-tdd/evidence/EVID-GATE-BROWSER-001.md · 74c69f5f350ebf19db75401a579837cf6898c38b78e318306236c7918ed762eb
+- 2026-12-17T15:19:30Z · EVID-HANDOFF-001 · Анализ конфигураций и границ запроса · exit 0 · plan/tavern-quality-fast-tdd/evidence/EVID-HANDOFF-001.md · 33dab580c6c38e1e9a8ac2c3df515cad140f2adb56ebeb71bd2c3dc2743db325
+- 2026-12-17T15:19:30Z · EVID-HANDOFF-002 · Проверка зависимостей ESLint и доступных зон · exit 0 · plan/tavern-quality-fast-tdd/evidence/EVID-HANDOFF-002.md · cd6635033ad6d382afce9d5a5bb90bb986e50a1857b2072b650f373af1df5488
+- 2026-12-17T15:19:30Z · EVID-HANDOFF-003 · Проверка окружения и совместимости с другими планами · exit 0 · plan/tavern-quality-fast-tdd/evidence/EVID-HANDOFF-003.md · f91a79fcdee03e26c1c38dcdb4c25b90adfc7693aeefbe11a18374566fed72cd
+- 2026-12-17T15:19:30Z · EVID-HANDOFF-004 · Сверка файлов по SHA-256 · exit 0 · plan/tavern-quality-fast-tdd/evidence/EVID-HANDOFF-004.md · 74c31b25829b6b5b3bbc1169f93c8030febd0d21a1d64955ec9312cd20fc488f
+- 2026-12-17T15:19:30Z · EVID-HANDOFF-005 · make dev-test-filter filter=QualityToolsTest · exit 0 · plan/tavern-quality-fast-tdd/evidence/EVID-HANDOFF-005.md · dfde71ac99b889c8bc72ade740a11fc71c1ea85a98a015567706f17d07693448
+- 2026-12-17T15:19:30Z · EVID-HANDOFF-006 · make dev-frontend-test-filter files=src/zones/dependency-boundary.test.ts · exit 0 · plan/tavern-quality-fast-tdd/evidence/EVID-HANDOFF-006.md · 16b17e571098529182a34877f6d40f827735af33388e0d808175e787b2f6ac6d
+- 2026-12-17T15:19:30Z · EVID-HANDOFF-007 · make fix · exit 0 · plan/tavern-quality-fast-tdd/evidence/EVID-HANDOFF-007.md · 868a617283bdb62d69652cc4bc8cb9fb1ef7994d60a62c76cc10708b3f8edd4c
+- 2026-12-17T15:19:30Z · EVID-HANDOFF-008 · make quality · exit 0 · plan/tavern-quality-fast-tdd/evidence/EVID-HANDOFF-008.md · b3f99f779d081ef596cd7f8a1cd4cde33207f58e83f697c49ccc0a06c9dc4254
+- 2026-12-17T15:19:30Z · EVID-HANDOFF-009 · make dev-plan-check-all · exit 0 · plan/tavern-quality-fast-tdd/evidence/EVID-HANDOFF-009.md · d1a2d1a6c299f1dcbc462b9c70101ec37cff2aa7fa0dd25e89937f4e873057ea

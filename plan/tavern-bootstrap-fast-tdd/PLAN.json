@@ -1,0 +1,1176 @@
+{
+  "protocolVersion": "FAST_STRICT/2",
+  "planId": "tavern-bootstrap-fast-tdd",
+  "slug": "tavern-bootstrap",
+  "revision": 1,
+  "supersedes": null,
+  "title": "Сборка таверны",
+  "goal": "Воспроизводимый запуск технической страницы, Laravel и PostgreSQL одной командой.",
+  "createdAt": "2026-12-17T13:59:31Z",
+  "architecture": {
+    "path": "ARCHITECTURE.md",
+    "sha256": "215d33520c00c82d9ac37a86d07e00f35697ee31523a4b102a5c784edb3306d2",
+    "ruleIds": [
+      "ARCH-API-001",
+      "ARCH-API-002",
+      "ARCH-BE-001",
+      "ARCH-BE-007",
+      "ARCH-BE-011",
+      "ARCH-BE-017",
+      "ARCH-FE-001",
+      "ARCH-FE-007",
+      "ARCH-MOD-001",
+      "ARCH-MOD-002",
+      "ARCH-OPS-001",
+      "ARCH-PLAN-001",
+      "ARCH-PLAN-003",
+      "ARCH-PLAN-005",
+      "ARCH-PLAN-006"
+    ]
+  },
+  "protocol": {
+    "path": "plan/FAST_STRICT_V2.md",
+    "sha256": "e11c0efe9db74953905f04b964f3ee3be9cd5ba4ab7714650d9a6a3dcaccd10f"
+  },
+  "scope": {
+    "in": [
+      "Инфраструктура, диагностика, инструменты V2, тесты и инструкции."
+    ],
+    "out": [
+      "Предметные маршруты, демоданные, расчёты и интерфейс трактирщика."
+    ]
+  },
+  "requirements": [
+    {
+      "id": "REQ-001",
+      "type": "functional",
+      "statement": "Одна команда Docker для чистого запуска",
+      "acceptance": [
+        {
+          "id": "AC-001",
+          "statement": "Повторный запуск сохраняет ключ и том PostgreSQL. Через шлюз открывается страница и API."
+        }
+      ]
+    },
+    {
+      "id": "REQ-002",
+      "type": "functional",
+      "statement": "Проверка готовности API",
+      "acceptance": [
+        {
+          "id": "AC-002",
+          "statement": "GET /api/health возвращает 200 или 503 и единственное поле status. Проверена настоящая БД."
+        }
+      ]
+    },
+    {
+      "id": "REQ-003",
+      "type": "functional",
+      "statement": "Проверяемый контракт Laravel",
+      "acceptance": [
+        {
+          "id": "AC-003",
+          "statement": "Scramble документирует оба ответа, Scalar показывает документ, Orval воспроизводим без работающего UI."
+        }
+      ]
+    },
+    {
+      "id": "REQ-004",
+      "type": "functional",
+      "statement": "Экран состояния",
+      "acceptance": [
+        {
+          "id": "AC-004",
+          "statement": "Виден прогресс, успех либо ошибка, повтор блокируется до ответа. Playwright проходит через шлюз."
+        }
+      ]
+    },
+    {
+      "id": "REQ-005",
+      "type": "constraint",
+      "statement": "Инженерная сборка",
+      "acceptance": [
+        {
+          "id": "AC-005",
+          "statement": "Автономный протокол V2, проверяемые манифесты, независимые тестовые данные, команды и документация."
+        }
+      ]
+    }
+  ],
+  "tasks": [
+    {
+      "id": "TASK-001",
+      "stage": "000",
+      "title": "Разграничить этапы",
+      "objective": "Разграничить этапы. Согласованы результат и исключения.",
+      "agentRole": "business_system",
+      "executionMode": "read_only_subagent",
+      "dependsOn": [],
+      "ownedPaths": [],
+      "createPaths": [],
+      "deletePaths": [],
+      "verificationMode": "inspection",
+      "checks": [
+        {
+          "id": "CHECK-001",
+          "kind": "inspection",
+          "command": "Сверка ТЗ с границами этапа",
+          "expected": "Согласованы результат и исключения."
+        }
+      ],
+      "skills": [
+        {
+          "id": "codebase-design",
+          "applyAt": [
+            "analysis"
+          ],
+          "purpose": "Разграничить этапы (codebase-design)",
+          "expectedOutcome": "Согласованы результат и исключения."
+        },
+        {
+          "id": "ponytail:ponytail",
+          "applyAt": [
+            "analysis"
+          ],
+          "purpose": "Сохранить минимальный объём сборки.",
+          "expectedOutcome": "Только необходимые зависимости и проверяемое поведение."
+        }
+      ],
+      "requirementIds": [
+        "REQ-001",
+        "REQ-002",
+        "REQ-004"
+      ],
+      "acceptanceIds": [
+        "AC-001",
+        "AC-002",
+        "AC-004"
+      ]
+    },
+    {
+      "id": "TASK-002",
+      "stage": "000",
+      "title": "Определить границы приложений",
+      "objective": "Определить границы приложений. Нет циклической зависимости UI и API.",
+      "agentRole": "architecture_codebase",
+      "executionMode": "read_only_subagent",
+      "dependsOn": [],
+      "ownedPaths": [],
+      "createPaths": [],
+      "deletePaths": [],
+      "verificationMode": "inspection",
+      "checks": [
+        {
+          "id": "CHECK-002",
+          "kind": "inspection",
+          "command": "Анализ маршрутов, потребителей и сборки UI",
+          "expected": "Нет циклической зависимости UI и API."
+        }
+      ],
+      "skills": [
+        {
+          "id": "codebase-design",
+          "applyAt": [
+            "analysis"
+          ],
+          "purpose": "Определить границы приложений (codebase-design)",
+          "expectedOutcome": "Нет циклической зависимости UI и API."
+        },
+        {
+          "id": "ponytail:ponytail",
+          "applyAt": [
+            "analysis"
+          ],
+          "purpose": "Сохранить минимальный объём сборки.",
+          "expectedOutcome": "Только необходимые зависимости и проверяемое поведение."
+        }
+      ],
+      "requirementIds": [
+        "REQ-002",
+        "REQ-003",
+        "REQ-004"
+      ],
+      "acceptanceIds": [
+        "AC-002",
+        "AC-003",
+        "AC-004"
+      ]
+    },
+    {
+      "id": "TASK-003",
+      "stage": "000",
+      "title": "Выявить риски проверок",
+      "objective": "Выявить риски проверок. Определены риски запуска и устаревших доказательств.",
+      "agentRole": "qa_risk",
+      "executionMode": "read_only_subagent",
+      "dependsOn": [],
+      "ownedPaths": [],
+      "createPaths": [],
+      "deletePaths": [],
+      "verificationMode": "inspection",
+      "checks": [
+        {
+          "id": "CHECK-003",
+          "kind": "inspection",
+          "command": "Анализ V2 и тестовой инфраструктуры",
+          "expected": "Определены риски запуска и устаревших доказательств."
+        }
+      ],
+      "skills": [
+        {
+          "id": "architect-review",
+          "applyAt": [
+            "analysis"
+          ],
+          "purpose": "Выявить риски проверок (architect-review)",
+          "expectedOutcome": "Определены риски запуска и устаревших доказательств."
+        },
+        {
+          "id": "ponytail:ponytail",
+          "applyAt": [
+            "analysis"
+          ],
+          "purpose": "Сохранить минимальный объём сборки.",
+          "expectedOutcome": "Только необходимые зависимости и проверяемое поведение."
+        }
+      ],
+      "requirementIds": [
+        "REQ-001",
+        "REQ-005"
+      ],
+      "acceptanceIds": [
+        "AC-001",
+        "AC-005"
+      ]
+    },
+    {
+      "id": "TASK-004",
+      "stage": "001",
+      "title": "Зафиксировать исходные файлы",
+      "objective": "Зафиксировать исходные файлы. Каждый путь учтён до правок.",
+      "agentRole": "orchestrator",
+      "executionMode": "orchestrator",
+      "dependsOn": [
+        "TASK-001",
+        "TASK-002",
+        "TASK-003"
+      ],
+      "ownedPaths": [],
+      "createPaths": [],
+      "deletePaths": [],
+      "verificationMode": "inspection",
+      "checks": [
+        {
+          "id": "CHECK-004",
+          "kind": "inspection",
+          "command": "Сверка файлов по SHA-256",
+          "expected": "Каждый путь учтён до правок."
+        }
+      ],
+      "skills": [
+        {
+          "id": "business-task-to-delivery-plan",
+          "applyAt": [
+            "design"
+          ],
+          "purpose": "Зафиксировать исходные файлы (business-task-to-delivery-plan)",
+          "expectedOutcome": "Каждый путь учтён до правок."
+        },
+        {
+          "id": "writing-plans",
+          "applyAt": [
+            "design"
+          ],
+          "purpose": "Зафиксировать исходные файлы (writing-plans)",
+          "expectedOutcome": "Каждый путь учтён до правок."
+        },
+        {
+          "id": "architect-review",
+          "applyAt": [
+            "design"
+          ],
+          "purpose": "Зафиксировать исходные файлы (architect-review)",
+          "expectedOutcome": "Каждый путь учтён до правок."
+        },
+        {
+          "id": "codebase-design",
+          "applyAt": [
+            "design"
+          ],
+          "purpose": "Зафиксировать исходные файлы (codebase-design)",
+          "expectedOutcome": "Каждый путь учтён до правок."
+        },
+        {
+          "id": "ponytail:ponytail",
+          "applyAt": [
+            "design"
+          ],
+          "purpose": "Сохранить минимальный объём сборки.",
+          "expectedOutcome": "Только необходимые зависимости и проверяемое поведение."
+        }
+      ],
+      "requirementIds": [
+        "REQ-005"
+      ],
+      "acceptanceIds": [
+        "AC-005"
+      ]
+    },
+    {
+      "id": "TASK-005",
+      "stage": "002",
+      "title": "Готовность PostgreSQL",
+      "objective": "Готовность PostgreSQL. Ответы совпадают при доступной и недоступной БД.",
+      "agentRole": "backend_tdd",
+      "executionMode": "writer",
+      "dependsOn": [
+        "TASK-004"
+      ],
+      "ownedPaths": [
+        "backend/app/Http/Controllers/HealthController.php",
+        "backend/app/Services/HealthCheck.php",
+        "backend/bootstrap/app.php",
+        "backend/config/app.php",
+        "backend/config/database.php",
+        "backend/phpunit.xml",
+        "backend/routes/api.php",
+        "backend/tests/Feature/HealthTest.php",
+        "backend/tests/Pest.php",
+        "backend/tests/TestCase.php"
+      ],
+      "createPaths": [
+        "backend/app/Http/Controllers/HealthController.php",
+        "backend/app/Services/HealthCheck.php",
+        "backend/routes/api.php",
+        "backend/tests/Feature/HealthTest.php"
+      ],
+      "deletePaths": [],
+      "verificationMode": "tdd",
+      "checks": [
+        {
+          "id": "CHECK-005",
+          "kind": "tdd",
+          "command": "make dev-test-filter filter=HealthTest",
+          "expected": "Ответы совпадают при доступной и недоступной БД."
+        }
+      ],
+      "skills": [
+        {
+          "id": "laravel-development",
+          "applyAt": [
+            "red",
+            "green",
+            "refactor",
+            "verification"
+          ],
+          "purpose": "Готовность PostgreSQL (laravel-development)",
+          "expectedOutcome": "Ответы совпадают при доступной и недоступной БД."
+        },
+        {
+          "id": "php-best-practices",
+          "applyAt": [
+            "red",
+            "green",
+            "refactor",
+            "verification"
+          ],
+          "purpose": "Готовность PostgreSQL (php-best-practices)",
+          "expectedOutcome": "Ответы совпадают при доступной и недоступной БД."
+        },
+        {
+          "id": "laravel:routes-best-practices",
+          "applyAt": [
+            "red",
+            "green",
+            "refactor",
+            "verification"
+          ],
+          "purpose": "Готовность PostgreSQL (laravel:routes-best-practices)",
+          "expectedOutcome": "Ответы совпадают при доступной и недоступной БД."
+        },
+        {
+          "id": "laravel:tdd-with-pest",
+          "applyAt": [
+            "red",
+            "green",
+            "refactor",
+            "verification"
+          ],
+          "purpose": "Готовность PostgreSQL (laravel:tdd-with-pest)",
+          "expectedOutcome": "Ответы совпадают при доступной и недоступной БД."
+        },
+        {
+          "id": "laravel-testing",
+          "applyAt": [
+            "red",
+            "green",
+            "refactor",
+            "verification"
+          ],
+          "purpose": "Готовность PostgreSQL (laravel-testing)",
+          "expectedOutcome": "Ответы совпадают при доступной и недоступной БД."
+        },
+        {
+          "id": "postgresql-best-practices",
+          "applyAt": [
+            "red",
+            "green",
+            "refactor",
+            "verification"
+          ],
+          "purpose": "Готовность PostgreSQL (postgresql-best-practices)",
+          "expectedOutcome": "Ответы совпадают при доступной и недоступной БД."
+        },
+        {
+          "id": "ponytail:ponytail",
+          "applyAt": [
+            "red",
+            "green",
+            "refactor",
+            "verification"
+          ],
+          "purpose": "Сохранить минимальный объём сборки.",
+          "expectedOutcome": "Только необходимые зависимости и проверяемое поведение."
+        }
+      ],
+      "requirementIds": [
+        "REQ-002"
+      ],
+      "acceptanceIds": [
+        "AC-002"
+      ]
+    },
+    {
+      "id": "TASK-006",
+      "stage": "002",
+      "title": "Состояние интерфейса",
+      "objective": "Состояние интерфейса. Видны прогресс, ошибка и восстановление.",
+      "agentRole": "frontend_tdd",
+      "executionMode": "writer",
+      "dependsOn": [
+        "TASK-004"
+      ],
+      "ownedPaths": [
+        "frontend/.dockerignore",
+        "frontend/.prettierignore",
+        "frontend/.prettierrc.json",
+        "frontend/Dockerfile",
+        "frontend/components.json",
+        "frontend/eslint.config.mjs",
+        "frontend/next.config.ts",
+        "frontend/orval.config.ts",
+        "frontend/package.json",
+        "frontend/playwright.config.ts",
+        "frontend/pnpm-lock.yaml",
+        "frontend/postcss.config.mjs",
+        "frontend/scripts/check-generated-api.sh",
+        "frontend/src/app/globals.css",
+        "frontend/src/app/icon.svg",
+        "frontend/src/app/layout.tsx",
+        "frontend/src/app/page.tsx",
+        "frontend/src/shared/api/generated/client.ts",
+        "frontend/src/shared/api/http.ts",
+        "frontend/src/shared/api/public/health.ts",
+        "frontend/src/shared/lib/utils.ts",
+        "frontend/src/shared/providers/query-provider.tsx",
+        "frontend/src/shared/ui/button.tsx",
+        "frontend/src/zones/dependency-boundary.test.ts",
+        "frontend/src/zones/web/health-status.test.tsx",
+        "frontend/src/zones/web/health-status.tsx",
+        "frontend/src/zones/web/tavern.tsx",
+        "frontend/tests/e2e/health.spec.ts",
+        "frontend/tsconfig.json",
+        "frontend/vitest.config.ts"
+      ],
+      "createPaths": [
+        "frontend/.dockerignore",
+        "frontend/.prettierignore",
+        "frontend/.prettierrc.json",
+        "frontend/Dockerfile",
+        "frontend/components.json",
+        "frontend/eslint.config.mjs",
+        "frontend/next.config.ts",
+        "frontend/orval.config.ts",
+        "frontend/package.json",
+        "frontend/playwright.config.ts",
+        "frontend/pnpm-lock.yaml",
+        "frontend/postcss.config.mjs",
+        "frontend/scripts/check-generated-api.sh",
+        "frontend/src/app/globals.css",
+        "frontend/src/app/icon.svg",
+        "frontend/src/app/layout.tsx",
+        "frontend/src/app/page.tsx",
+        "frontend/src/shared/api/generated/client.ts",
+        "frontend/src/shared/api/http.ts",
+        "frontend/src/shared/api/public/health.ts",
+        "frontend/src/shared/lib/utils.ts",
+        "frontend/src/shared/providers/query-provider.tsx",
+        "frontend/src/shared/ui/button.tsx",
+        "frontend/src/zones/dependency-boundary.test.ts",
+        "frontend/src/zones/web/health-status.test.tsx",
+        "frontend/src/zones/web/health-status.tsx",
+        "frontend/src/zones/web/tavern.tsx",
+        "frontend/tests/e2e/health.spec.ts",
+        "frontend/tsconfig.json",
+        "frontend/vitest.config.ts"
+      ],
+      "deletePaths": [],
+      "verificationMode": "tdd",
+      "checks": [
+        {
+          "id": "CHECK-006",
+          "kind": "tdd",
+          "command": "make dev-frontend-test-filter files=src/zones/web/health-status.test.tsx",
+          "expected": "Видны прогресс, ошибка и восстановление."
+        }
+      ],
+      "skills": [
+        {
+          "id": "vercel-react-best-practices",
+          "applyAt": [
+            "red",
+            "green",
+            "refactor",
+            "verification"
+          ],
+          "purpose": "Состояние интерфейса (vercel-react-best-practices)",
+          "expectedOutcome": "Видны прогресс, ошибка и восстановление."
+        },
+        {
+          "id": "vercel-composition-patterns",
+          "applyAt": [
+            "red",
+            "green",
+            "refactor",
+            "verification"
+          ],
+          "purpose": "Состояние интерфейса (vercel-composition-patterns)",
+          "expectedOutcome": "Видны прогресс, ошибка и восстановление."
+        },
+        {
+          "id": "typescript",
+          "applyAt": [
+            "red",
+            "green",
+            "refactor",
+            "verification"
+          ],
+          "purpose": "Состояние интерфейса (typescript)",
+          "expectedOutcome": "Видны прогресс, ошибка и восстановление."
+        },
+        {
+          "id": "tdd",
+          "applyAt": [
+            "red",
+            "green",
+            "refactor",
+            "verification"
+          ],
+          "purpose": "Состояние интерфейса (tdd)",
+          "expectedOutcome": "Видны прогресс, ошибка и восстановление."
+        },
+        {
+          "id": "shadcn",
+          "applyAt": [
+            "red",
+            "green",
+            "refactor",
+            "verification"
+          ],
+          "purpose": "Состояние интерфейса (shadcn)",
+          "expectedOutcome": "Видны прогресс, ошибка и восстановление."
+        },
+        {
+          "id": "tanstack-query:tanstack-query",
+          "applyAt": [
+            "red",
+            "green",
+            "refactor",
+            "verification"
+          ],
+          "purpose": "Состояние интерфейса (tanstack-query:tanstack-query)",
+          "expectedOutcome": "Видны прогресс, ошибка и восстановление."
+        },
+        {
+          "id": "playwright",
+          "applyAt": [
+            "red",
+            "green",
+            "refactor",
+            "verification"
+          ],
+          "purpose": "Состояние интерфейса (playwright)",
+          "expectedOutcome": "Видны прогресс, ошибка и восстановление."
+        },
+        {
+          "id": "accessibility-a11y",
+          "applyAt": [
+            "red",
+            "green",
+            "refactor",
+            "verification"
+          ],
+          "purpose": "Состояние интерфейса (accessibility-a11y)",
+          "expectedOutcome": "Видны прогресс, ошибка и восстановление."
+        },
+        {
+          "id": "ponytail:ponytail",
+          "applyAt": [
+            "red",
+            "green",
+            "refactor",
+            "verification"
+          ],
+          "purpose": "Сохранить минимальный объём сборки.",
+          "expectedOutcome": "Только необходимые зависимости и проверяемое поведение."
+        }
+      ],
+      "requirementIds": [
+        "REQ-003",
+        "REQ-004"
+      ],
+      "acceptanceIds": [
+        "AC-003",
+        "AC-004"
+      ]
+    },
+    {
+      "id": "TASK-007",
+      "stage": "002",
+      "title": "Контракт запуска",
+      "objective": "Контракт запуска. Сервисы изолированы, проверяются зависимости Compose.",
+      "agentRole": "infrastructure",
+      "executionMode": "writer",
+      "dependsOn": [
+        "TASK-004"
+      ],
+      "ownedPaths": [
+        ".env.example",
+        "Makefile",
+        "backend/.dockerignore",
+        "backend/Dockerfile",
+        "backend/docker/entrypoint",
+        "docker-compose.test.yml",
+        "docker-compose.yml",
+        "frontend/public/tavern.webp",
+        "infra/nginx/default.conf",
+        "scripts/check-api",
+        "scripts/check-stack",
+        "scripts/frontend",
+        "scripts/test-stack"
+      ],
+      "createPaths": [
+        ".env.example",
+        "backend/docker/entrypoint",
+        "docker-compose.test.yml",
+        "docker-compose.yml",
+        "frontend/public/tavern.webp",
+        "infra/nginx/default.conf",
+        "scripts/check-api",
+        "scripts/check-stack",
+        "scripts/frontend",
+        "scripts/test-stack"
+      ],
+      "deletePaths": [],
+      "verificationMode": "tdd",
+      "checks": [
+        {
+          "id": "CHECK-007",
+          "kind": "tdd",
+          "command": "make dev-stack-check",
+          "expected": "Сервисы изолированы, проверяются зависимости Compose."
+        }
+      ],
+      "skills": [
+        {
+          "id": "docker",
+          "applyAt": [
+            "red",
+            "green",
+            "refactor",
+            "verification"
+          ],
+          "purpose": "Контракт запуска (docker)",
+          "expectedOutcome": "Сервисы изолированы, проверяются зависимости Compose."
+        },
+        {
+          "id": "devops",
+          "applyAt": [
+            "red",
+            "green",
+            "refactor",
+            "verification"
+          ],
+          "purpose": "Контракт запуска (devops)",
+          "expectedOutcome": "Сервисы изолированы, проверяются зависимости Compose."
+        },
+        {
+          "id": "bash-defensive-patterns",
+          "applyAt": [
+            "red",
+            "green",
+            "refactor",
+            "verification"
+          ],
+          "purpose": "Контракт запуска (bash-defensive-patterns)",
+          "expectedOutcome": "Сервисы изолированы, проверяются зависимости Compose."
+        },
+        {
+          "id": "postgresql-best-practices",
+          "applyAt": [
+            "red",
+            "green",
+            "refactor",
+            "verification"
+          ],
+          "purpose": "Контракт запуска (postgresql-best-practices)",
+          "expectedOutcome": "Сервисы изолированы, проверяются зависимости Compose."
+        },
+        {
+          "id": "imagegen",
+          "applyAt": [
+            "red",
+            "green",
+            "refactor",
+            "verification"
+          ],
+          "purpose": "Контракт запуска (imagegen)",
+          "expectedOutcome": "Сервисы изолированы, проверяются зависимости Compose."
+        },
+        {
+          "id": "ponytail:ponytail",
+          "applyAt": [
+            "red",
+            "green",
+            "refactor",
+            "verification"
+          ],
+          "purpose": "Сохранить минимальный объём сборки.",
+          "expectedOutcome": "Только необходимые зависимости и проверяемое поведение."
+        }
+      ],
+      "requirementIds": [
+        "REQ-001",
+        "REQ-005"
+      ],
+      "acceptanceIds": [
+        "AC-001",
+        "AC-005"
+      ]
+    },
+    {
+      "id": "TASK-008",
+      "stage": "002",
+      "title": "Документация контракта",
+      "objective": "Документация контракта. OpenAPI и Scalar доступны и согласованы.",
+      "agentRole": "backend_tdd",
+      "executionMode": "writer",
+      "dependsOn": [
+        "TASK-004"
+      ],
+      "ownedPaths": [
+        "backend/app/Providers/AppServiceProvider.php",
+        "backend/config/scramble.php",
+        "backend/resources/views/scalar.blade.php",
+        "backend/routes/web.php",
+        "backend/tests/Feature/DocsTest.php"
+      ],
+      "createPaths": [
+        "backend/config/scramble.php",
+        "backend/resources/views/scalar.blade.php",
+        "backend/tests/Feature/DocsTest.php"
+      ],
+      "deletePaths": [],
+      "verificationMode": "tdd",
+      "checks": [
+        {
+          "id": "CHECK-008",
+          "kind": "tdd",
+          "command": "make dev-test-filter filter=DocsTest",
+          "expected": "OpenAPI и Scalar доступны и согласованы."
+        }
+      ],
+      "skills": [
+        {
+          "id": "laravel:routes-best-practices",
+          "applyAt": [
+            "red",
+            "green",
+            "refactor",
+            "verification"
+          ],
+          "purpose": "Документация контракта (laravel:routes-best-practices)",
+          "expectedOutcome": "OpenAPI и Scalar доступны и согласованы."
+        },
+        {
+          "id": "openapi",
+          "applyAt": [
+            "red",
+            "green",
+            "refactor",
+            "verification"
+          ],
+          "purpose": "Документация контракта (openapi)",
+          "expectedOutcome": "OpenAPI и Scalar доступны и согласованы."
+        },
+        {
+          "id": "laravel:tdd-with-pest",
+          "applyAt": [
+            "red",
+            "green",
+            "refactor",
+            "verification"
+          ],
+          "purpose": "Документация контракта (laravel:tdd-with-pest)",
+          "expectedOutcome": "OpenAPI и Scalar доступны и согласованы."
+        },
+        {
+          "id": "ponytail:ponytail",
+          "applyAt": [
+            "red",
+            "green",
+            "refactor",
+            "verification"
+          ],
+          "purpose": "Сохранить минимальный объём сборки.",
+          "expectedOutcome": "Только необходимые зависимости и проверяемое поведение."
+        }
+      ],
+      "requirementIds": [
+        "REQ-003"
+      ],
+      "acceptanceIds": [
+        "AC-003"
+      ]
+    },
+    {
+      "id": "TASK-009",
+      "stage": "005",
+      "title": "Интеграция, инструкции и инструменты",
+      "objective": "Интеграция, инструкции и инструменты. Тесты, статический анализ, типы, сборка и клиент прошли проверку.",
+      "agentRole": "integration",
+      "executionMode": "writer",
+      "dependsOn": [
+        "TASK-005",
+        "TASK-006",
+        "TASK-007",
+        "TASK-008"
+      ],
+      "ownedPaths": [
+        ".agents/skills/infer-conventions/SKILL.md",
+        ".agents/skills/infer-conventions/references/checklist.md",
+        ".agents/skills/laravel-best-practices/SKILL.md",
+        ".agents/skills/laravel-best-practices/rules/advanced-queries.md",
+        ".agents/skills/laravel-best-practices/rules/architecture.md",
+        ".agents/skills/laravel-best-practices/rules/blade-views.md",
+        ".agents/skills/laravel-best-practices/rules/caching.md",
+        ".agents/skills/laravel-best-practices/rules/collections.md",
+        ".agents/skills/laravel-best-practices/rules/config.md",
+        ".agents/skills/laravel-best-practices/rules/db-performance.md",
+        ".agents/skills/laravel-best-practices/rules/eloquent.md",
+        ".agents/skills/laravel-best-practices/rules/error-handling.md",
+        ".agents/skills/laravel-best-practices/rules/events-notifications.md",
+        ".agents/skills/laravel-best-practices/rules/http-client.md",
+        ".agents/skills/laravel-best-practices/rules/mail.md",
+        ".agents/skills/laravel-best-practices/rules/migrations.md",
+        ".agents/skills/laravel-best-practices/rules/queue-jobs.md",
+        ".agents/skills/laravel-best-practices/rules/routing.md",
+        ".agents/skills/laravel-best-practices/rules/scheduling.md",
+        ".agents/skills/laravel-best-practices/rules/security.md",
+        ".agents/skills/laravel-best-practices/rules/style.md",
+        ".agents/skills/laravel-best-practices/rules/validation.md",
+        ".agents/skills/pest-testing/SKILL.md",
+        ".agents/skills/testing-best-practices/SKILL.md",
+        ".agents/skills/testing-best-practices/rules/assertions.md",
+        ".agents/skills/testing-best-practices/rules/endpoint-tests.md",
+        ".agents/skills/testing-best-practices/rules/finding-features.md",
+        ".agents/skills/testing-best-practices/rules/isolation.md",
+        ".agents/skills/testing-best-practices/rules/naming.md",
+        ".agents/skills/testing-best-practices/rules/performance.md",
+        ".agents/skills/testing-best-practices/rules/review.md",
+        ".agents/skills/testing-best-practices/rules/security.md",
+        ".agents/skills/testing-best-practices/rules/test-data.md",
+        ".codex/config.toml",
+        ".githooks/pre-commit",
+        ".gitignore",
+        "AGENTS.md",
+        "ARCHITECTURE.md",
+        "README.md",
+        "WRITER.MD",
+        "backend/.ai/rules/general.md",
+        "backend/.ai/rules/index.md",
+        "backend/.editorconfig",
+        "backend/.env.testing",
+        "backend/.gitattributes",
+        "backend/.gitignore",
+        "backend/AGENTS.md",
+        "backend/app/Console/Commands/ValidateFastPlanCommand.php",
+        "backend/app/Support/Planning/FastPlanValidator.php",
+        "backend/artisan",
+        "backend/boost.json",
+        "backend/bootstrap/cache/.gitignore",
+        "backend/bootstrap/providers.php",
+        "backend/composer.json",
+        "backend/composer.lock",
+        "backend/config/auth.php",
+        "backend/config/cache.php",
+        "backend/config/filesystems.php",
+        "backend/config/logging.php",
+        "backend/config/mail.php",
+        "backend/config/queue.php",
+        "backend/config/services.php",
+        "backend/config/session.php",
+        "backend/database/migrations/.gitkeep",
+        "backend/phpstan.neon",
+        "backend/pint.json",
+        "backend/public/index.php",
+        "backend/rector.php",
+        "backend/routes/console.php",
+        "backend/storage/app/.gitignore",
+        "backend/storage/app/private/.gitignore",
+        "backend/storage/app/public/.gitignore",
+        "backend/storage/framework/.gitignore",
+        "backend/storage/framework/cache/.gitignore",
+        "backend/storage/framework/cache/data/.gitignore",
+        "backend/storage/framework/cache/locks/.gitignore",
+        "backend/storage/framework/sessions/.gitignore",
+        "backend/storage/framework/testing/.gitignore",
+        "backend/storage/framework/views/.gitignore",
+        "backend/storage/logs/.gitignore",
+        "backend/tests/Feature/Planning/ValidateFastPlanCommandTest.php",
+        "docs/COMMANDS.md",
+        "docs/INFRASTRUCTURE.md",
+        "docs/TASK.md",
+        "docs/backend/API_CONTRACT.md",
+        "docs/backend/README.md",
+        "docs/backend/TESTING.md",
+        "docs/frontend/API_CLIENT.md",
+        "docs/frontend/PLACEMENT.md",
+        "docs/frontend/README.md",
+        "docs/frontend/TESTING.md",
+        "frontend/AGENTS.md"
+      ],
+      "createPaths": [
+        "README.md",
+        "docs/COMMANDS.md",
+        "docs/INFRASTRUCTURE.md",
+        "docs/backend/API_CONTRACT.md",
+        "docs/backend/README.md",
+        "docs/backend/TESTING.md",
+        "docs/frontend/API_CLIENT.md",
+        "docs/frontend/PLACEMENT.md",
+        "docs/frontend/README.md",
+        "docs/frontend/TESTING.md"
+      ],
+      "deletePaths": [],
+      "verificationMode": "inspection",
+      "checks": [
+        {
+          "id": "CHECK-009",
+          "kind": "inspection",
+          "command": "make quality",
+          "expected": "Тесты, статический анализ, типы, сборка и клиент прошли проверку."
+        }
+      ],
+      "skills": [
+        {
+          "id": "russian-editor",
+          "applyAt": [
+            "verification"
+          ],
+          "purpose": "Интеграция, инструкции и инструменты (russian-editor)",
+          "expectedOutcome": "Тесты, статический анализ, типы, сборка и клиент прошли проверку."
+        },
+        {
+          "id": "secret-scanner",
+          "applyAt": [
+            "verification"
+          ],
+          "purpose": "Интеграция, инструкции и инструменты (secret-scanner)",
+          "expectedOutcome": "Тесты, статический анализ, типы, сборка и клиент прошли проверку."
+        },
+        {
+          "id": "laravel:quality-checks",
+          "applyAt": [
+            "verification"
+          ],
+          "purpose": "Интеграция, инструкции и инструменты (laravel:quality-checks)",
+          "expectedOutcome": "Тесты, статический анализ, типы, сборка и клиент прошли проверку."
+        },
+        {
+          "id": "ponytail:ponytail",
+          "applyAt": [
+            "verification"
+          ],
+          "purpose": "Сохранить минимальный объём сборки.",
+          "expectedOutcome": "Только необходимые зависимости и проверяемое поведение."
+        }
+      ],
+      "requirementIds": [
+        "REQ-001",
+        "REQ-002",
+        "REQ-003",
+        "REQ-004",
+        "REQ-005"
+      ],
+      "acceptanceIds": [
+        "AC-001",
+        "AC-002",
+        "AC-003",
+        "AC-004",
+        "AC-005"
+      ]
+    },
+    {
+      "id": "TASK-010",
+      "stage": "007",
+      "title": "Передача проекта",
+      "objective": "Передача проекта. Пакет и доказательства согласованы.",
+      "agentRole": "orchestrator",
+      "executionMode": "orchestrator",
+      "dependsOn": [
+        "TASK-009"
+      ],
+      "ownedPaths": [],
+      "createPaths": [],
+      "deletePaths": [],
+      "verificationMode": "inspection",
+      "checks": [
+        {
+          "id": "CHECK-010",
+          "kind": "inspection",
+          "command": "make dev-plan-check-all",
+          "expected": "Пакет и доказательства согласованы."
+        }
+      ],
+      "skills": [
+        {
+          "id": "writing-plans",
+          "applyAt": [
+            "handoff"
+          ],
+          "purpose": "Передача проекта (writing-plans)",
+          "expectedOutcome": "Пакет и доказательства согласованы."
+        },
+        {
+          "id": "ponytail:ponytail",
+          "applyAt": [
+            "handoff"
+          ],
+          "purpose": "Сохранить минимальный объём сборки.",
+          "expectedOutcome": "Только необходимые зависимости и проверяемое поведение."
+        }
+      ],
+      "requirementIds": [
+        "REQ-005"
+      ],
+      "acceptanceIds": [
+        "AC-005"
+      ]
+    }
+  ],
+  "gates": [
+    {
+      "id": "GATE-PRECOMMIT",
+      "stage": "005",
+      "command": "make pre-commit"
+    },
+    {
+      "id": "GATE-QUALITY",
+      "stage": "005",
+      "command": "make quality"
+    }
+  ],
+  "reviewAxes": [
+    {
+      "id": "REV-SECURITY-PRIVACY-DATA",
+      "title": "Security / Privacy / Data / PostgreSQL",
+      "skills": [
+        {
+          "id": "code-review",
+          "applyAt": [
+            "review"
+          ],
+          "purpose": "Проверить снимок по направлению SECURITY-PRIVACY-DATA (code-review)",
+          "expectedOutcome": "Заключение с уровнем риска и основаниями."
+        },
+        {
+          "id": "ponytail:ponytail-review",
+          "applyAt": [
+            "review"
+          ],
+          "purpose": "Проверить снимок по направлению SECURITY-PRIVACY-DATA (ponytail:ponytail-review)",
+          "expectedOutcome": "Заключение с уровнем риска и основаниями."
+        },
+        {
+          "id": "ponytail:ponytail",
+          "applyAt": [
+            "review"
+          ],
+          "purpose": "Сохранить минимальный объём сборки.",
+          "expectedOutcome": "Только необходимые зависимости и проверяемое поведение."
+        }
+      ]
+    },
+    {
+      "id": "REV-ARCHITECTURE-API-PONYTAIL",
+      "title": "Architecture / API / Ponytail",
+      "skills": [
+        {
+          "id": "code-review",
+          "applyAt": [
+            "review"
+          ],
+          "purpose": "Проверить снимок по направлению ARCHITECTURE-API-PONYTAIL (code-review)",
+          "expectedOutcome": "Заключение с уровнем риска и основаниями."
+        },
+        {
+          "id": "ponytail:ponytail-review",
+          "applyAt": [
+            "review"
+          ],
+          "purpose": "Проверить снимок по направлению ARCHITECTURE-API-PONYTAIL (ponytail:ponytail-review)",
+          "expectedOutcome": "Заключение с уровнем риска и основаниями."
+        },
+        {
+          "id": "ponytail:ponytail",
+          "applyAt": [
+            "review"
+          ],
+          "purpose": "Сохранить минимальный объём сборки.",
+          "expectedOutcome": "Только необходимые зависимости и проверяемое поведение."
+        }
+      ]
+    },
+    {
+      "id": "REV-SPEC-TDD-UX-A11Y",
+      "title": "Spec / TDD / UX / a11y",
+      "skills": [
+        {
+          "id": "code-review",
+          "applyAt": [
+            "review"
+          ],
+          "purpose": "Проверить снимок по направлению SPEC-TDD-UX-A11Y (code-review)",
+          "expectedOutcome": "Заключение с уровнем риска и основаниями."
+        },
+        {
+          "id": "ponytail:ponytail-review",
+          "applyAt": [
+            "review"
+          ],
+          "purpose": "Проверить снимок по направлению SPEC-TDD-UX-A11Y (ponytail:ponytail-review)",
+          "expectedOutcome": "Заключение с уровнем риска и основаниями."
+        },
+        {
+          "id": "ponytail:ponytail",
+          "applyAt": [
+            "review"
+          ],
+          "purpose": "Сохранить минимальный объём сборки.",
+          "expectedOutcome": "Только необходимые зависимости и проверяемое поведение."
+        }
+      ]
+    }
+  ]
+}

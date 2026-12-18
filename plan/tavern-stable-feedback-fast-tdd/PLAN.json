@@ -1,0 +1,710 @@
+{
+  "protocolVersion": "FAST_STRICT/2",
+  "planId": "tavern-stable-feedback-fast-tdd",
+  "slug": "tavern-stable-feedback",
+  "revision": 1,
+  "supersedes": null,
+  "title": "Касса без скачков при покупке и сдаче лута",
+  "goal": "Стабилизировать интерфейс обеих операций при быстрых и медленных ответах.",
+  "createdAt": "2026-12-18T08:10:25Z",
+  "architecture": {
+    "path": "ARCHITECTURE.md",
+    "sha256": "215d33520c00c82d9ac37a86d07e00f35697ee31523a4b102a5c784edb3306d2",
+    "ruleIds": [
+      "ARCH-API-002",
+      "ARCH-FE-001",
+      "ARCH-FE-007",
+      "ARCH-MOD-001",
+      "ARCH-PLAN-001",
+      "ARCH-PLAN-003",
+      "ARCH-PLAN-005",
+      "ARCH-PLAN-006"
+    ]
+  },
+  "protocol": {
+    "path": "plan/FAST_STRICT_V2.md",
+    "sha256": "e11c0efe9db74953905f04b964f3ee3be9cd5ba4ab7714650d9a6a3dcaccd10f"
+  },
+  "scope": {
+    "in": [
+      "Внешний вид кассы и задержка индикации",
+      "Браузерные тесты и их описание"
+    ],
+    "out": [
+      "API, ключи, хранилище, пересчёт стоимости и зависимости"
+    ]
+  },
+  "requirements": [
+    {
+      "id": "REQ-001",
+      "type": "non_functional",
+      "statement": "Исключить скачки и мигание при покупке и сдаче лута.",
+      "acceptance": [
+        {
+          "id": "AC-001",
+          "statement": "На 1440×900 и 360×780 при обычном результате позиции элементов меняются не более чем на 1 px, кнопки сохраняют непрозрачность."
+        },
+        {
+          "id": "AC-002",
+          "statement": "При ожидании до 150 мс нет вспышки промежуточного статуса. При долгом запросе статус виден до ответа."
+        }
+      ]
+    },
+    {
+      "id": "REQ-002",
+      "type": "functional",
+      "statement": "Сохранить обратную связь и защиту от повторов.",
+      "acceptance": [
+        {
+          "id": "AC-003",
+          "statement": "Отправка блокируется сразу. Чек, пополнение, отказы и повтор после потери ответа доступны, баланс и остатки обновляются."
+        }
+      ]
+    }
+  ],
+  "tasks": [
+    {
+      "id": "TASK-001",
+      "stage": "000",
+      "title": "Сценарии кассы",
+      "objective": "Отделить отправку от индикации.",
+      "agentRole": "business_system",
+      "executionMode": "read_only_subagent",
+      "dependsOn": [],
+      "ownedPaths": [],
+      "createPaths": [],
+      "deletePaths": [],
+      "verificationMode": "inspection",
+      "checks": [
+        {
+          "id": "CHECK-001",
+          "kind": "inspection",
+          "command": "Сверить обе формы и обработку результатов с ТЗ",
+          "expected": "Найдены условия блокировки и обновления."
+        }
+      ],
+      "skills": [
+        {
+          "id": "ponytail:ponytail",
+          "applyAt": [
+            "analysis"
+          ],
+          "purpose": "ограничить объём",
+          "expectedOutcome": "локальное изменение кассы"
+        },
+        {
+          "id": "vercel-react-best-practices",
+          "applyAt": [
+            "analysis"
+          ],
+          "purpose": "проверить рендер",
+          "expectedOutcome": "нет лишнего сброса формы"
+        },
+        {
+          "id": "vercel-composition-patterns",
+          "applyAt": [
+            "analysis"
+          ],
+          "purpose": "разделить ответственность",
+          "expectedOutcome": "общая логика показа результата"
+        },
+        {
+          "id": "typescript",
+          "applyAt": [
+            "analysis"
+          ],
+          "purpose": "проверить типы",
+          "expectedOutcome": "строгие типы без приведения"
+        },
+        {
+          "id": "tdd",
+          "applyAt": [
+            "analysis"
+          ],
+          "purpose": "проверить регрессию",
+          "expectedOutcome": "наблюдаемые критерии сбоя и исправления"
+        },
+        {
+          "id": "tanstack-query:tanstack-query",
+          "applyAt": [
+            "analysis"
+          ],
+          "purpose": "проследить отправку и чтение",
+          "expectedOutcome": "сохранена блокировка операций"
+        }
+      ],
+      "requirementIds": [
+        "REQ-001",
+        "REQ-002"
+      ],
+      "acceptanceIds": [
+        "AC-001",
+        "AC-002",
+        "AC-003"
+      ]
+    },
+    {
+      "id": "TASK-002",
+      "stage": "000",
+      "title": "Геометрия экрана",
+      "objective": "Определить общий источник движения.",
+      "agentRole": "architecture_codebase",
+      "executionMode": "read_only_subagent",
+      "dependsOn": [],
+      "ownedPaths": [],
+      "createPaths": [],
+      "deletePaths": [],
+      "verificationMode": "inspection",
+      "checks": [
+        {
+          "id": "CHECK-002",
+          "kind": "inspection",
+          "command": "Разобрать разметку кассы и стили",
+          "expected": "Локализованы изменения высоты и прозрачности."
+        }
+      ],
+      "skills": [
+        {
+          "id": "ponytail:ponytail",
+          "applyAt": [
+            "analysis"
+          ],
+          "purpose": "ограничить объём",
+          "expectedOutcome": "локальное изменение кассы"
+        },
+        {
+          "id": "vercel-react-best-practices",
+          "applyAt": [
+            "analysis"
+          ],
+          "purpose": "проверить рендер",
+          "expectedOutcome": "нет лишнего сброса формы"
+        },
+        {
+          "id": "vercel-composition-patterns",
+          "applyAt": [
+            "analysis"
+          ],
+          "purpose": "разделить ответственность",
+          "expectedOutcome": "общая логика показа результата"
+        },
+        {
+          "id": "typescript",
+          "applyAt": [
+            "analysis"
+          ],
+          "purpose": "проверить типы",
+          "expectedOutcome": "строгие типы без приведения"
+        },
+        {
+          "id": "tdd",
+          "applyAt": [
+            "analysis"
+          ],
+          "purpose": "проверить регрессию",
+          "expectedOutcome": "наблюдаемые критерии сбоя и исправления"
+        },
+        {
+          "id": "accessibility-a11y",
+          "applyAt": [
+            "analysis"
+          ],
+          "purpose": "сверить состояния форм",
+          "expectedOutcome": "доступные статусы и ошибки"
+        }
+      ],
+      "requirementIds": [
+        "REQ-001",
+        "REQ-002"
+      ],
+      "acceptanceIds": [
+        "AC-001",
+        "AC-002",
+        "AC-003"
+      ]
+    },
+    {
+      "id": "TASK-003",
+      "stage": "000",
+      "title": "Риски регрессии",
+      "objective": "Определить воспроизводимую проверку.",
+      "agentRole": "qa_risk",
+      "executionMode": "read_only_subagent",
+      "dependsOn": [],
+      "ownedPaths": [],
+      "createPaths": [],
+      "deletePaths": [],
+      "verificationMode": "inspection",
+      "checks": [
+        {
+          "id": "CHECK-003",
+          "kind": "inspection",
+          "command": "Сверить браузерные проверки и средства управления ответом",
+          "expected": "Выбраны координаты документа и управляемое ожидание."
+        }
+      ],
+      "skills": [
+        {
+          "id": "ponytail:ponytail",
+          "applyAt": [
+            "analysis"
+          ],
+          "purpose": "ограничить объём",
+          "expectedOutcome": "локальное изменение кассы"
+        },
+        {
+          "id": "vercel-react-best-practices",
+          "applyAt": [
+            "analysis"
+          ],
+          "purpose": "проверить рендер",
+          "expectedOutcome": "нет лишнего сброса формы"
+        },
+        {
+          "id": "vercel-composition-patterns",
+          "applyAt": [
+            "analysis"
+          ],
+          "purpose": "разделить ответственность",
+          "expectedOutcome": "общая логика показа результата"
+        },
+        {
+          "id": "typescript",
+          "applyAt": [
+            "analysis"
+          ],
+          "purpose": "проверить типы",
+          "expectedOutcome": "строгие типы без приведения"
+        },
+        {
+          "id": "tdd",
+          "applyAt": [
+            "analysis"
+          ],
+          "purpose": "проверить регрессию",
+          "expectedOutcome": "наблюдаемые критерии сбоя и исправления"
+        },
+        {
+          "id": "playwright",
+          "applyAt": [
+            "analysis"
+          ],
+          "purpose": "проверить геометрию",
+          "expectedOutcome": "измерения на двух экранах"
+        },
+        {
+          "id": "accessibility-a11y",
+          "applyAt": [
+            "analysis"
+          ],
+          "purpose": "сверить состояния форм",
+          "expectedOutcome": "доступные статусы и ошибки"
+        }
+      ],
+      "requirementIds": [
+        "REQ-001",
+        "REQ-002"
+      ],
+      "acceptanceIds": [
+        "AC-001",
+        "AC-002",
+        "AC-003"
+      ]
+    },
+    {
+      "id": "TASK-004",
+      "stage": "001",
+      "title": "Исходное состояние",
+      "objective": "Зафиксировать пути до первой правки.",
+      "agentRole": "baseline",
+      "executionMode": "orchestrator",
+      "dependsOn": [
+        "TASK-001",
+        "TASK-002",
+        "TASK-003"
+      ],
+      "ownedPaths": [],
+      "createPaths": [],
+      "deletePaths": [],
+      "verificationMode": "inspection",
+      "checks": [
+        {
+          "id": "CHECK-004",
+          "kind": "inspection",
+          "command": "Вычислить SHA-256 рабочих файлов",
+          "expected": "Хеши соответствуют исходному состоянию."
+        }
+      ],
+      "skills": [
+        {
+          "id": "ponytail:ponytail",
+          "applyAt": [
+            "design"
+          ],
+          "purpose": "ограничить объём",
+          "expectedOutcome": "локальное изменение кассы"
+        },
+        {
+          "id": "business-task-to-delivery-plan",
+          "applyAt": [
+            "design"
+          ],
+          "purpose": "уточнить цель",
+          "expectedOutcome": "измеримые требования"
+        },
+        {
+          "id": "writing-plans",
+          "applyAt": [
+            "design"
+          ],
+          "purpose": "спланировать проверки",
+          "expectedOutcome": "воспроизводимые шаги"
+        },
+        {
+          "id": "architect-review",
+          "applyAt": [
+            "design"
+          ],
+          "purpose": "сверить архитектуру",
+          "expectedOutcome": "границы приложения сохранены"
+        },
+        {
+          "id": "codebase-design",
+          "applyAt": [
+            "design"
+          ],
+          "purpose": "проверить владельца поведения",
+          "expectedOutcome": "отображение внутри зоны"
+        }
+      ],
+      "requirementIds": [
+        "REQ-001",
+        "REQ-002"
+      ],
+      "acceptanceIds": [
+        "AC-001",
+        "AC-002",
+        "AC-003"
+      ]
+    },
+    {
+      "id": "TASK-005",
+      "stage": "002",
+      "title": "Стабильная касса",
+      "objective": "Проверить обе формы, отвести место под результат и отложить только индикацию.",
+      "agentRole": "frontend",
+      "executionMode": "orchestrator",
+      "dependsOn": [
+        "TASK-004"
+      ],
+      "ownedPaths": [
+        "frontend/src/app/globals.css",
+        "frontend/src/zones/web/counter.tsx",
+        "frontend/tests/e2e/tavern.spec.ts"
+      ],
+      "createPaths": [],
+      "deletePaths": [],
+      "verificationMode": "tdd",
+      "checks": [
+        {
+          "id": "CHECK-005",
+          "kind": "tdd",
+          "command": "make dev-frontend-e2e",
+          "expected": "В обоих профилях нет скачков, затемнения и раннего сообщения. Сохранены штатные сценарии."
+        }
+      ],
+      "skills": [
+        {
+          "id": "ponytail:ponytail",
+          "applyAt": [
+            "red",
+            "green",
+            "refactor",
+            "verification"
+          ],
+          "purpose": "ограничить объём",
+          "expectedOutcome": "локальное изменение кассы"
+        },
+        {
+          "id": "vercel-react-best-practices",
+          "applyAt": [
+            "red",
+            "green",
+            "refactor",
+            "verification"
+          ],
+          "purpose": "проверить рендер",
+          "expectedOutcome": "нет лишнего сброса формы"
+        },
+        {
+          "id": "vercel-composition-patterns",
+          "applyAt": [
+            "red",
+            "green",
+            "refactor",
+            "verification"
+          ],
+          "purpose": "разделить ответственность",
+          "expectedOutcome": "общая логика показа результата"
+        },
+        {
+          "id": "typescript",
+          "applyAt": [
+            "red",
+            "green",
+            "refactor",
+            "verification"
+          ],
+          "purpose": "проверить типы",
+          "expectedOutcome": "строгие типы без приведения"
+        },
+        {
+          "id": "tdd",
+          "applyAt": [
+            "red",
+            "green",
+            "refactor",
+            "verification"
+          ],
+          "purpose": "проверить регрессию",
+          "expectedOutcome": "наблюдаемые критерии сбоя и исправления"
+        },
+        {
+          "id": "playwright",
+          "applyAt": [
+            "red",
+            "green",
+            "refactor",
+            "verification"
+          ],
+          "purpose": "проверить геометрию",
+          "expectedOutcome": "измерения на двух экранах"
+        },
+        {
+          "id": "accessibility-a11y",
+          "applyAt": [
+            "red",
+            "green",
+            "refactor",
+            "verification"
+          ],
+          "purpose": "сверить состояния форм",
+          "expectedOutcome": "доступные статусы и ошибки"
+        }
+      ],
+      "requirementIds": [
+        "REQ-001",
+        "REQ-002"
+      ],
+      "acceptanceIds": [
+        "AC-001",
+        "AC-002",
+        "AC-003"
+      ]
+    },
+    {
+      "id": "TASK-006",
+      "stage": "004",
+      "title": "Регрессия потребителей",
+      "objective": "Сверить результат и актуализировать описание тестов.",
+      "agentRole": "qa",
+      "executionMode": "orchestrator",
+      "dependsOn": [
+        "TASK-005"
+      ],
+      "ownedPaths": [
+        "docs/frontend/TESTING.md"
+      ],
+      "createPaths": [],
+      "deletePaths": [],
+      "verificationMode": "inspection",
+      "checks": [
+        {
+          "id": "CHECK-006",
+          "kind": "inspection",
+          "command": "make dev-frontend-test-filter files=src/zones/web/tavern.test.tsx",
+          "expected": "Сохранены чеки, баланс, склад, ошибки и повтор."
+        }
+      ],
+      "skills": [
+        {
+          "id": "ponytail:ponytail",
+          "applyAt": [
+            "verification"
+          ],
+          "purpose": "ограничить объём",
+          "expectedOutcome": "локальное изменение кассы"
+        },
+        {
+          "id": "vercel-react-best-practices",
+          "applyAt": [
+            "verification"
+          ],
+          "purpose": "проверить рендер",
+          "expectedOutcome": "нет лишнего сброса формы"
+        },
+        {
+          "id": "vercel-composition-patterns",
+          "applyAt": [
+            "verification"
+          ],
+          "purpose": "разделить ответственность",
+          "expectedOutcome": "общая логика показа результата"
+        },
+        {
+          "id": "typescript",
+          "applyAt": [
+            "verification"
+          ],
+          "purpose": "проверить типы",
+          "expectedOutcome": "строгие типы без приведения"
+        },
+        {
+          "id": "tdd",
+          "applyAt": [
+            "verification"
+          ],
+          "purpose": "проверить регрессию",
+          "expectedOutcome": "наблюдаемые критерии сбоя и исправления"
+        }
+      ],
+      "requirementIds": [
+        "REQ-001",
+        "REQ-002"
+      ],
+      "acceptanceIds": [
+        "AC-001",
+        "AC-002",
+        "AC-003"
+      ]
+    }
+  ],
+  "gates": [
+    {
+      "id": "GATE-PRECOMMIT",
+      "stage": "005",
+      "command": "make pre-commit"
+    },
+    {
+      "id": "GATE-QUALITY",
+      "stage": "005",
+      "command": "make quality"
+    }
+  ],
+  "reviewAxes": [
+    {
+      "id": "REV-SECURITY-PRIVACY-DATA",
+      "title": "Security / Privacy / Data / PostgreSQL",
+      "skills": [
+        {
+          "id": "ponytail:ponytail",
+          "applyAt": [
+            "review"
+          ],
+          "purpose": "ограничить объём",
+          "expectedOutcome": "локальное изменение кассы"
+        },
+        {
+          "id": "ponytail:ponytail-review",
+          "applyAt": [
+            "review"
+          ],
+          "purpose": "исключить лишние правки",
+          "expectedOutcome": "минимальная реализация"
+        },
+        {
+          "id": "secret-scanner",
+          "applyAt": [
+            "review"
+          ],
+          "purpose": "проверить раскрытие данных",
+          "expectedOutcome": "нет чувствительных сведений в правках"
+        }
+      ]
+    },
+    {
+      "id": "REV-ARCHITECTURE-API-PONYTAIL",
+      "title": "Architecture / API / Ponytail",
+      "skills": [
+        {
+          "id": "ponytail:ponytail",
+          "applyAt": [
+            "review"
+          ],
+          "purpose": "ограничить объём",
+          "expectedOutcome": "локальное изменение кассы"
+        },
+        {
+          "id": "ponytail:ponytail-review",
+          "applyAt": [
+            "review"
+          ],
+          "purpose": "исключить лишние правки",
+          "expectedOutcome": "минимальная реализация"
+        },
+        {
+          "id": "architect-review",
+          "applyAt": [
+            "review"
+          ],
+          "purpose": "сверить архитектуру",
+          "expectedOutcome": "границы приложения сохранены"
+        },
+        {
+          "id": "codebase-design",
+          "applyAt": [
+            "review"
+          ],
+          "purpose": "проверить владельца поведения",
+          "expectedOutcome": "отображение внутри зоны"
+        }
+      ]
+    },
+    {
+      "id": "REV-SPEC-TDD-UX-A11Y",
+      "title": "Spec / TDD / UX / a11y",
+      "skills": [
+        {
+          "id": "ponytail:ponytail",
+          "applyAt": [
+            "review"
+          ],
+          "purpose": "ограничить объём",
+          "expectedOutcome": "локальное изменение кассы"
+        },
+        {
+          "id": "ponytail:ponytail-review",
+          "applyAt": [
+            "review"
+          ],
+          "purpose": "исключить лишние правки",
+          "expectedOutcome": "минимальная реализация"
+        },
+        {
+          "id": "tdd",
+          "applyAt": [
+            "review"
+          ],
+          "purpose": "проверить регрессию",
+          "expectedOutcome": "наблюдаемые критерии сбоя и исправления"
+        },
+        {
+          "id": "playwright",
+          "applyAt": [
+            "review"
+          ],
+          "purpose": "проверить геометрию",
+          "expectedOutcome": "измерения на двух экранах"
+        },
+        {
+          "id": "accessibility-a11y",
+          "applyAt": [
+            "review"
+          ],
+          "purpose": "сверить состояния форм",
+          "expectedOutcome": "доступные статусы и ошибки"
+        }
+      ]
+    }
+  ]
+}

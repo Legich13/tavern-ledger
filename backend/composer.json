@@ -1,0 +1,87 @@
+{
+    "$schema": "https://getcomposer.org/schema.json",
+    "name": "tavern/api",
+    "type": "project",
+    "description": "Tavern API and engineering checks",
+    "license": "MIT",
+    "require": {
+        "php": "^8.5",
+        "ext-pdo_pgsql": "*",
+        "dedoc/scramble": "^0.13.41",
+        "laravel/framework": "^13.17"
+    },
+    "require-dev": {
+        "barryvdh/laravel-ide-helper": "^3.7",
+        "fakerphp/faker": "^1.23",
+        "larastan/larastan": "^3.9",
+        "laravel/boost": "^2.5",
+        "laravel/pail": "^1.2.5",
+        "laravel/pint": "^1.27",
+        "mockery/mockery": "^1.6",
+        "nunomaduro/collision": "^8.6",
+        "pestphp/pest": "^4.6",
+        "pestphp/pest-plugin-laravel": "^4.1",
+        "phpunit/phpunit": "^12.5.12",
+        "rector/rector": "^2.4"
+    },
+    "autoload": {
+        "psr-4": {
+            "App\\": "app/"
+        }
+    },
+    "autoload-dev": {
+        "psr-4": {
+            "Tests\\": "tests/"
+        }
+    },
+    "scripts": {
+        "lint": [
+            "Composer\\Config::disableProcessTimeout",
+            "vendor/bin/pint --test",
+            "@rector:dry",
+            "@stan",
+            "@docs:check"
+        ],
+        "fix": [
+            "Composer\\Config::disableProcessTimeout",
+            "vendor/bin/rector process --no-progress-bar",
+            "vendor/bin/pint",
+            "@ide-helper"
+        ],
+        "rector:dry": [
+            "Composer\\Config::disableProcessTimeout",
+            "vendor/bin/rector process --dry-run --no-progress-bar"
+        ],
+        "stan": [
+            "Composer\\Config::disableProcessTimeout",
+            "vendor/bin/phpstan analyse --no-progress --memory-limit=1G"
+        ],
+        "docs:check": "@php artisan scramble:analyze",
+        "ide-helper": [
+            "APP_KEY=base64:$(php -r 'echo base64_encode(random_bytes(32));') php artisan ide-helper:generate --no-interaction",
+            "@php artisan ide-helper:models --nowrite --no-interaction",
+            "@php artisan ide-helper:meta --no-interaction"
+        ],
+        "post-autoload-dump": [
+            "Illuminate\\Foundation\\ComposerScripts::postAutoloadDump",
+            "@php artisan package:discover --ansi"
+        ],
+        "test": "pest"
+    },
+    "extra": {
+        "laravel": {
+            "dont-discover": []
+        }
+    },
+    "config": {
+        "optimize-autoloader": true,
+        "preferred-install": "dist",
+        "sort-packages": true,
+        "allow-plugins": {
+            "pestphp/pest-plugin": true,
+            "php-http/discovery": true
+        }
+    },
+    "minimum-stability": "stable",
+    "prefer-stable": true
+}

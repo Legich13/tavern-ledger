@@ -1,0 +1,691 @@
+{
+  "protocolVersion": "FAST_STRICT/2",
+  "planId": "tavern-cors-fast-tdd",
+  "planRevision": 1,
+  "planSha256": "cb12c01cad1b798f5243975ae883265762ed31ca878d2cb03c3330764d05d63b",
+  "orchestratorId": "coordinator",
+  "overallState": "complete",
+  "currentStage": "007",
+  "supersededBy": null,
+  "updatedAt": "2026-12-17T16:41:50Z",
+  "stages": [
+    {
+      "id": "000",
+      "state": "complete"
+    },
+    {
+      "id": "001",
+      "state": "complete"
+    },
+    {
+      "id": "002",
+      "state": "complete"
+    },
+    {
+      "id": "003",
+      "state": "complete"
+    },
+    {
+      "id": "004",
+      "state": "complete"
+    },
+    {
+      "id": "005",
+      "state": "complete"
+    },
+    {
+      "id": "006",
+      "state": "complete"
+    },
+    {
+      "id": "007",
+      "state": "complete"
+    }
+  ],
+  "tasks": [
+    {
+      "id": "TASK-001",
+      "state": "complete",
+      "executorId": "cors_business",
+      "usedSkills": [
+        "ponytail:ponytail",
+        "business-task-to-delivery-plan",
+        "writing-plans",
+        "architect-review",
+        "codebase-design"
+      ],
+      "unavailableSkills": [],
+      "skippedSkills": [],
+      "evidenceIds": [
+        "EVID-ANALYSIS-001",
+        "EVID-HANDOFF-001"
+      ],
+      "handoffEvidenceId": "EVID-HANDOFF-001"
+    },
+    {
+      "id": "TASK-002",
+      "state": "complete",
+      "executorId": "cors_config_analysis",
+      "usedSkills": [
+        "ponytail:ponytail",
+        "architect-review",
+        "codebase-design"
+      ],
+      "unavailableSkills": [],
+      "skippedSkills": [],
+      "evidenceIds": [
+        "EVID-ANALYSIS-002",
+        "EVID-HANDOFF-002"
+      ],
+      "handoffEvidenceId": "EVID-HANDOFF-002"
+    },
+    {
+      "id": "TASK-003",
+      "state": "complete",
+      "executorId": "cors_stack_analysis",
+      "usedSkills": [
+        "ponytail:ponytail",
+        "docker",
+        "devops",
+        "bash-defensive-patterns",
+        "postgresql-best-practices",
+        "testing-best-practices",
+        "tdd"
+      ],
+      "unavailableSkills": [],
+      "skippedSkills": [],
+      "evidenceIds": [
+        "EVID-ANALYSIS-003",
+        "EVID-HANDOFF-003"
+      ],
+      "handoffEvidenceId": "EVID-HANDOFF-003"
+    },
+    {
+      "id": "TASK-004",
+      "state": "complete",
+      "executorId": "coordinator",
+      "usedSkills": [
+        "ponytail:ponytail",
+        "business-task-to-delivery-plan",
+        "writing-plans",
+        "architect-review",
+        "codebase-design"
+      ],
+      "unavailableSkills": [],
+      "skippedSkills": [],
+      "evidenceIds": [
+        "EVID-BASELINE-004",
+        "EVID-HANDOFF-004"
+      ],
+      "handoffEvidenceId": "EVID-HANDOFF-004"
+    },
+    {
+      "id": "TASK-005",
+      "state": "complete",
+      "executorId": "cors_laravel",
+      "usedSkills": [
+        "ponytail:ponytail",
+        "laravel-development",
+        "php-best-practices",
+        "laravel:tdd-with-pest",
+        "laravel-testing",
+        "laravel:quality-checks",
+        "laravel-best-practices",
+        "pest-testing",
+        "laravel:routes-best-practices",
+        "openapi",
+        "testing-best-practices"
+      ],
+      "unavailableSkills": [],
+      "skippedSkills": [],
+      "evidenceIds": [
+        "EVID-CHECK-005-ATTEMPT-001",
+        "EVID-CHECK-005-ATTEMPT-002",
+        "EVID-CHECK-005-ATTEMPT-003",
+        "EVID-CHECK-005-ATTEMPT-004",
+        "EVID-HANDOFF-005"
+      ],
+      "handoffEvidenceId": "EVID-HANDOFF-005"
+    },
+    {
+      "id": "TASK-006",
+      "state": "complete",
+      "executorId": "cors_docker",
+      "usedSkills": [
+        "ponytail:ponytail",
+        "docker",
+        "devops",
+        "bash-defensive-patterns",
+        "postgresql-best-practices",
+        "testing-best-practices",
+        "tdd"
+      ],
+      "unavailableSkills": [],
+      "skippedSkills": [],
+      "evidenceIds": [
+        "EVID-CHECK-006-ATTEMPT-001",
+        "EVID-CHECK-006-ATTEMPT-002",
+        "EVID-CHECK-006-ATTEMPT-003",
+        "EVID-HANDOFF-006"
+      ],
+      "handoffEvidenceId": "EVID-HANDOFF-006"
+    },
+    {
+      "id": "TASK-007",
+      "state": "complete",
+      "executorId": "cors_docs",
+      "usedSkills": [
+        "ponytail:ponytail",
+        "russian-editor"
+      ],
+      "unavailableSkills": [],
+      "skippedSkills": [],
+      "evidenceIds": [
+        "EVID-CHECK-007-ATTEMPT-001",
+        "EVID-HANDOFF-007"
+      ],
+      "handoffEvidenceId": "EVID-HANDOFF-007"
+    },
+    {
+      "id": "TASK-008",
+      "state": "complete",
+      "executorId": "coordinator",
+      "usedSkills": [
+        "ponytail:ponytail",
+        "testing-best-practices",
+        "tdd",
+        "playwright",
+        "secret-scanner"
+      ],
+      "unavailableSkills": [],
+      "skippedSkills": [],
+      "evidenceIds": [
+        "EVID-CHECK-008-ATTEMPT-001",
+        "EVID-HANDOFF-008"
+      ],
+      "handoffEvidenceId": "EVID-HANDOFF-008"
+    }
+  ],
+  "activeWriters": [],
+  "evidence": [
+    {
+      "id": "EVID-ANALYSIS-001",
+      "stage": "000",
+      "taskId": "TASK-001",
+      "checkId": "CHECK-001",
+      "kind": "analysis",
+      "path": "plan/tavern-cors-fast-tdd/evidence/EVID-ANALYSIS-001.md",
+      "sha256": "ae239893bb48eabcf8b14f62468ddd4da8dbd66dbbf1bbf5cbc6b707e529249e",
+      "command": "Сверка требований пользователя с адресом кассы и ТЗ",
+      "exitCode": 0,
+      "observedAt": "2026-12-17T16:29:12Z",
+      "gateId": null,
+      "verifiedManifestSha256": null
+    },
+    {
+      "id": "EVID-ANALYSIS-002",
+      "stage": "000",
+      "taskId": "TASK-002",
+      "checkId": "CHECK-002",
+      "kind": "analysis",
+      "path": "plan/tavern-cors-fast-tdd/evidence/EVID-ANALYSIS-002.md",
+      "sha256": "63d758d03df4b86f0015b84ac37917d926d13426dfd719a6c4fa1bd8c22cb802",
+      "command": "Анализ конфигурации Laravel и поведения Fruitcake",
+      "exitCode": 0,
+      "observedAt": "2026-12-17T16:29:12Z",
+      "gateId": null,
+      "verifiedManifestSha256": null
+    },
+    {
+      "id": "EVID-ANALYSIS-003",
+      "stage": "000",
+      "taskId": "TASK-003",
+      "checkId": "CHECK-003",
+      "kind": "analysis",
+      "path": "plan/tavern-cors-fast-tdd/evidence/EVID-ANALYSIS-003.md",
+      "sha256": "d05471757d3149abe4f312ac9ea197694e9f6fdb80bf5c7f16629033d40be32e",
+      "command": "Проверка изоляции и покрытия сценариев CORS",
+      "exitCode": 0,
+      "observedAt": "2026-12-17T16:29:12Z",
+      "gateId": null,
+      "verifiedManifestSha256": null
+    },
+    {
+      "id": "EVID-BASELINE-004",
+      "stage": "001",
+      "taskId": "TASK-004",
+      "checkId": "CHECK-004",
+      "kind": "baseline",
+      "path": "plan/tavern-cors-fast-tdd/evidence/baseline.sha256",
+      "sha256": "c25eed31e93ba537d099767eae9e11d8e7fe28ed33728f9bee8ff1287b3a30db",
+      "command": "Сверка SHA-256 и MISSING до изменений",
+      "exitCode": 0,
+      "observedAt": "2026-12-17T16:29:28Z",
+      "gateId": null,
+      "verifiedManifestSha256": null
+    },
+    {
+      "id": "EVID-CHECK-006-ATTEMPT-001",
+      "stage": "002",
+      "taskId": "TASK-006",
+      "checkId": "CHECK-006",
+      "kind": "red",
+      "path": "plan/tavern-cors-fast-tdd/evidence/EVID-CHECK-006-ATTEMPT-001.md",
+      "sha256": "d09fb40d2bb36a87133d3c139f13677800f50cc2abfd7759abd30443d6401cfd",
+      "command": "make dev-stack-check",
+      "exitCode": 2,
+      "observedAt": "2026-12-17T16:30:08Z",
+      "gateId": null,
+      "verifiedManifestSha256": null
+    },
+    {
+      "id": "EVID-CHECK-005-ATTEMPT-001",
+      "stage": "002",
+      "taskId": "TASK-005",
+      "checkId": "CHECK-005",
+      "kind": "red",
+      "path": "plan/tavern-cors-fast-tdd/evidence/EVID-CHECK-005-ATTEMPT-001.md",
+      "sha256": "81189f07a804790e6a04cfc0690a3dbb0f29462cd22dad0b2e6d9486cc6a928a",
+      "command": "make dev-test-filter filter=CorsTest",
+      "exitCode": 2,
+      "observedAt": "2026-12-17T16:31:13Z",
+      "gateId": null,
+      "verifiedManifestSha256": null
+    },
+    {
+      "id": "EVID-CHECK-006-ATTEMPT-002",
+      "stage": "003",
+      "taskId": "TASK-006",
+      "checkId": "CHECK-006",
+      "kind": "green",
+      "path": "plan/tavern-cors-fast-tdd/evidence/EVID-CHECK-006-ATTEMPT-002.md",
+      "sha256": "1cd5cd0f35bda37c2d635aa34706d4789d8fefeee1b630712d6dbccf37f14068",
+      "command": "make dev-stack-check",
+      "exitCode": 0,
+      "observedAt": "2026-12-17T16:31:49Z",
+      "gateId": null,
+      "verifiedManifestSha256": null
+    },
+    {
+      "id": "EVID-CHECK-005-ATTEMPT-002",
+      "stage": "003",
+      "taskId": "TASK-005",
+      "checkId": "CHECK-005",
+      "kind": "green",
+      "path": "plan/tavern-cors-fast-tdd/evidence/EVID-CHECK-005-ATTEMPT-002.md",
+      "sha256": "e69317d9d6808f206f33de7a8b95cd75e4adea2fd0b852dbe4afc435a2f1d244",
+      "command": "make dev-test-filter filter=CorsTest",
+      "exitCode": 0,
+      "observedAt": "2026-12-17T16:32:36Z",
+      "gateId": null,
+      "verifiedManifestSha256": null
+    },
+    {
+      "id": "EVID-CHECK-006-ATTEMPT-003",
+      "stage": "004",
+      "taskId": "TASK-006",
+      "checkId": "CHECK-006",
+      "kind": "qa",
+      "path": "plan/tavern-cors-fast-tdd/evidence/EVID-CHECK-006-ATTEMPT-003.md",
+      "sha256": "e2659ee352c300121b808961dd7b769bbea5e6aa5119497c3cbf4c9c2d7115cc",
+      "command": "make dev-stack-check",
+      "exitCode": 0,
+      "observedAt": "2026-12-17T16:33:00Z",
+      "gateId": null,
+      "verifiedManifestSha256": null
+    },
+    {
+      "id": "EVID-CHECK-005-ATTEMPT-003",
+      "stage": "004",
+      "taskId": "TASK-005",
+      "checkId": "CHECK-005",
+      "kind": "qa",
+      "path": "plan/tavern-cors-fast-tdd/evidence/EVID-CHECK-005-ATTEMPT-003.md",
+      "sha256": "32d9d31baa3d0fe454672b10906ccbaf3a87aa07a70a7a3a43853ffc2b4ca983",
+      "command": "make dev-test-filter filter=CorsTest",
+      "exitCode": 0,
+      "observedAt": "2026-12-17T16:33:48Z",
+      "gateId": null,
+      "verifiedManifestSha256": null
+    },
+    {
+      "id": "EVID-LINT-ATTEMPT-001",
+      "stage": "004",
+      "taskId": null,
+      "checkId": null,
+      "kind": "gate",
+      "path": "plan/tavern-cors-fast-tdd/evidence/EVID-LINT-ATTEMPT-001.md",
+      "sha256": "c18ce41163dac79fe832752eece8680ffdbf97c60e4ed35a01a826f04ca20825",
+      "command": "make dev-lint",
+      "exitCode": 2,
+      "observedAt": "2026-12-17T16:34:04Z",
+      "gateId": null,
+      "verifiedManifestSha256": null
+    },
+    {
+      "id": "EVID-LINT-ATTEMPT-002",
+      "stage": "004",
+      "taskId": null,
+      "checkId": null,
+      "kind": "gate",
+      "path": "plan/tavern-cors-fast-tdd/evidence/EVID-LINT-ATTEMPT-002.md",
+      "sha256": "87f205e809378b881dd37f77e95a3e3026fa589eeb64360403e91b51a2df6dcb",
+      "command": "make dev-lint",
+      "exitCode": 0,
+      "observedAt": "2026-12-17T16:34:21Z",
+      "gateId": null,
+      "verifiedManifestSha256": null
+    },
+    {
+      "id": "EVID-CHECK-005-ATTEMPT-004",
+      "stage": "004",
+      "taskId": "TASK-005",
+      "checkId": "CHECK-005",
+      "kind": "qa",
+      "path": "plan/tavern-cors-fast-tdd/evidence/EVID-CHECK-005-ATTEMPT-004.md",
+      "sha256": "f0d4b85439940aabae8bbd800bd7db806c114cae2bc1f86e52b33a7ccbcf1f6d",
+      "command": "make dev-test-filter filter=CorsTest",
+      "exitCode": 0,
+      "observedAt": "2026-12-17T16:34:29Z",
+      "gateId": null,
+      "verifiedManifestSha256": null
+    },
+    {
+      "id": "EVID-CHECK-007-ATTEMPT-001",
+      "stage": "004",
+      "taskId": "TASK-007",
+      "checkId": "CHECK-007",
+      "kind": "qa",
+      "path": "plan/tavern-cors-fast-tdd/evidence/EVID-CHECK-007-ATTEMPT-001.md",
+      "sha256": "8b72ec2a3b11103ae2c797664ea8cff2e3f236fa7a14af2c1234ffb6a5535e02",
+      "command": "Сверка README и документации окружения с примером .env и Compose",
+      "exitCode": 0,
+      "observedAt": "2026-12-17T16:35:31Z",
+      "gateId": null,
+      "verifiedManifestSha256": null
+    },
+    {
+      "id": "EVID-LOCAL-UP-001",
+      "stage": "004",
+      "taskId": null,
+      "checkId": null,
+      "kind": "gate",
+      "path": "plan/tavern-cors-fast-tdd/evidence/EVID-LOCAL-UP-001.md",
+      "sha256": "5481a129c7fc011432ad97b9025191795ca911083a68c4822532754f4dd2b84d",
+      "command": "make dev-up",
+      "exitCode": 0,
+      "observedAt": "2026-12-17T16:35:31Z",
+      "gateId": null,
+      "verifiedManifestSha256": null
+    },
+    {
+      "id": "EVID-BROWSER-001",
+      "stage": "004",
+      "taskId": null,
+      "checkId": null,
+      "kind": "gate",
+      "path": "plan/tavern-cors-fast-tdd/evidence/EVID-BROWSER-001.md",
+      "sha256": "93a0c9876b3d14f8254f1840f2083e169b163449133031b8ae37bfbdc2cc1667",
+      "command": "Проверка в Chromium через Playwright с двух источников на порту 8088",
+      "exitCode": 0,
+      "observedAt": "2026-12-17T16:35:31Z",
+      "gateId": null,
+      "verifiedManifestSha256": null
+    },
+    {
+      "id": "EVID-CHECK-008-ATTEMPT-001",
+      "stage": "004",
+      "taskId": "TASK-008",
+      "checkId": "CHECK-008",
+      "kind": "qa",
+      "path": "plan/tavern-cors-fast-tdd/evidence/EVID-CHECK-008-ATTEMPT-001.md",
+      "sha256": "93bc8083afa0c26c231b8e342f6fea1e4f9c94c21cb6f990cc0d2d1c1f660ede",
+      "command": "make dev-frontend-e2e",
+      "exitCode": 0,
+      "observedAt": "2026-12-17T16:36:08Z",
+      "gateId": null,
+      "verifiedManifestSha256": null
+    },
+    {
+      "id": "EVID-GATE-QUALITY-ATTEMPT-001",
+      "stage": "005",
+      "taskId": null,
+      "checkId": null,
+      "kind": "gate",
+      "path": "plan/tavern-cors-fast-tdd/evidence/EVID-GATE-QUALITY-ATTEMPT-001.md",
+      "sha256": "915a34a9c238444916a813e474a6286a99fc025a159a9c0bc7d53ee9d63b2f09",
+      "command": "make quality",
+      "exitCode": 0,
+      "observedAt": "2026-12-17T16:37:05Z",
+      "gateId": "GATE-QUALITY",
+      "verifiedManifestSha256": "0986b2fe2f940d50e6d26ebea6c8436d18b45d4de107c68bd9602ecbb87853cb"
+    },
+    {
+      "id": "EVID-GATE-PRECOMMIT-ATTEMPT-001",
+      "stage": "005",
+      "taskId": null,
+      "checkId": null,
+      "kind": "gate",
+      "path": "plan/tavern-cors-fast-tdd/evidence/EVID-GATE-PRECOMMIT-ATTEMPT-001.md",
+      "sha256": "11cb8bcc3ddfe4c57dc8480a4b514444c0881f838d8682e84724c56293c890b4",
+      "command": "make pre-commit",
+      "exitCode": 0,
+      "observedAt": "2026-12-17T16:38:06Z",
+      "gateId": "GATE-PRECOMMIT",
+      "verifiedManifestSha256": "0986b2fe2f940d50e6d26ebea6c8436d18b45d4de107c68bd9602ecbb87853cb"
+    },
+    {
+      "id": "EVID-SNAPSHOT-R1",
+      "stage": "006",
+      "taskId": null,
+      "checkId": null,
+      "kind": "snapshot",
+      "path": "plan/tavern-cors-fast-tdd/evidence/EVID-SNAPSHOT-R1.md",
+      "sha256": "fe3e83498fbaeb93f61cae28072af43afcec2cafe79f6a5220f38d903622dab1",
+      "command": "Сверка SHA-256 проверенных файлов и фиксирование снимка по FAST_STRICT/2",
+      "exitCode": 0,
+      "observedAt": "2026-12-17T16:38:11Z",
+      "gateId": null,
+      "verifiedManifestSha256": null
+    },
+    {
+      "id": "EVID-HANDOFF-001",
+      "stage": "007",
+      "taskId": "TASK-001",
+      "checkId": "CHECK-001",
+      "kind": "handoff",
+      "path": "plan/tavern-cors-fast-tdd/evidence/EVID-HANDOFF-001.md",
+      "sha256": "46f11eb7d4029628a04053a835cfe08778e354bc90b1caecc2d0842f5e498e1b",
+      "command": "Сверка требований пользователя с адресом кассы и ТЗ",
+      "exitCode": 0,
+      "observedAt": "2026-12-17T16:41:50Z",
+      "gateId": null,
+      "verifiedManifestSha256": null
+    },
+    {
+      "id": "EVID-HANDOFF-002",
+      "stage": "007",
+      "taskId": "TASK-002",
+      "checkId": "CHECK-002",
+      "kind": "handoff",
+      "path": "plan/tavern-cors-fast-tdd/evidence/EVID-HANDOFF-002.md",
+      "sha256": "57fa2b22def9936e5767dd9dff00fd5f05a4c4d467f30ba350da96e55cf19404",
+      "command": "Анализ конфигурации Laravel и поведения Fruitcake",
+      "exitCode": 0,
+      "observedAt": "2026-12-17T16:41:50Z",
+      "gateId": null,
+      "verifiedManifestSha256": null
+    },
+    {
+      "id": "EVID-HANDOFF-003",
+      "stage": "007",
+      "taskId": "TASK-003",
+      "checkId": "CHECK-003",
+      "kind": "handoff",
+      "path": "plan/tavern-cors-fast-tdd/evidence/EVID-HANDOFF-003.md",
+      "sha256": "454a203a88546ce9ba607577b4485bc7801b5f7ecd39bb8acc4e4c58ec6a63aa",
+      "command": "Проверка изоляции и покрытия сценариев CORS",
+      "exitCode": 0,
+      "observedAt": "2026-12-17T16:41:50Z",
+      "gateId": null,
+      "verifiedManifestSha256": null
+    },
+    {
+      "id": "EVID-HANDOFF-004",
+      "stage": "007",
+      "taskId": "TASK-004",
+      "checkId": "CHECK-004",
+      "kind": "handoff",
+      "path": "plan/tavern-cors-fast-tdd/evidence/EVID-HANDOFF-004.md",
+      "sha256": "58ca7c0d60efbba893d8f72da97dfd13ad13bf346af13b4b12f904aace0d58a7",
+      "command": "Сверка SHA-256 и MISSING до изменений",
+      "exitCode": 0,
+      "observedAt": "2026-12-17T16:41:50Z",
+      "gateId": null,
+      "verifiedManifestSha256": null
+    },
+    {
+      "id": "EVID-HANDOFF-005",
+      "stage": "007",
+      "taskId": "TASK-005",
+      "checkId": "CHECK-005",
+      "kind": "handoff",
+      "path": "plan/tavern-cors-fast-tdd/evidence/EVID-HANDOFF-005.md",
+      "sha256": "53c79e606f469fd159703652ed20f9a710c177d9e5cea72fb53f571c48c03bbf",
+      "command": "make dev-test-filter filter=CorsTest",
+      "exitCode": 0,
+      "observedAt": "2026-12-17T16:41:50Z",
+      "gateId": null,
+      "verifiedManifestSha256": null
+    },
+    {
+      "id": "EVID-HANDOFF-006",
+      "stage": "007",
+      "taskId": "TASK-006",
+      "checkId": "CHECK-006",
+      "kind": "handoff",
+      "path": "plan/tavern-cors-fast-tdd/evidence/EVID-HANDOFF-006.md",
+      "sha256": "ce6079f349cfde0067e45ea3e99728c46d7edacccaa1a42053237cac7de89fd7",
+      "command": "make dev-stack-check",
+      "exitCode": 0,
+      "observedAt": "2026-12-17T16:41:50Z",
+      "gateId": null,
+      "verifiedManifestSha256": null
+    },
+    {
+      "id": "EVID-HANDOFF-007",
+      "stage": "007",
+      "taskId": "TASK-007",
+      "checkId": "CHECK-007",
+      "kind": "handoff",
+      "path": "plan/tavern-cors-fast-tdd/evidence/EVID-HANDOFF-007.md",
+      "sha256": "db218b5b2dfa57c5c24f4b055e83e8f017b0a533ea7d5a8cdb23933c8fe18a66",
+      "command": "Сверка README и документации окружения с примером .env и Compose",
+      "exitCode": 0,
+      "observedAt": "2026-12-17T16:41:50Z",
+      "gateId": null,
+      "verifiedManifestSha256": null
+    },
+    {
+      "id": "EVID-HANDOFF-008",
+      "stage": "007",
+      "taskId": "TASK-008",
+      "checkId": "CHECK-008",
+      "kind": "handoff",
+      "path": "plan/tavern-cors-fast-tdd/evidence/EVID-HANDOFF-008.md",
+      "sha256": "90434c12e3fa0b727d105a3b2248a9cb67f09f666c9717c2cae69c1dcacc42a0",
+      "command": "make dev-frontend-e2e",
+      "exitCode": 0,
+      "observedAt": "2026-12-17T16:41:50Z",
+      "gateId": null,
+      "verifiedManifestSha256": null
+    }
+  ],
+  "gateResults": [
+    {
+      "id": "GATE-PRECOMMIT",
+      "state": "passed",
+      "evidenceId": "EVID-GATE-PRECOMMIT-ATTEMPT-001"
+    },
+    {
+      "id": "GATE-QUALITY",
+      "state": "passed",
+      "evidenceId": "EVID-GATE-QUALITY-ATTEMPT-001"
+    }
+  ],
+  "snapshot": {
+    "state": "frozen",
+    "round": 1,
+    "manifestPath": "plan/tavern-cors-fast-tdd/evidence/final.sha256",
+    "manifestSha256": "0986b2fe2f940d50e6d26ebea6c8436d18b45d4de107c68bd9602ecbb87853cb",
+    "bundleSha256": "f70130eb4218e25d238da2aeba45c4e648234f408a7ccffb341977650db53c46"
+  },
+  "reviews": [
+    {
+      "axisId": "REV-SECURITY-PRIVACY-DATA",
+      "reviewerId": "cors_review_security",
+      "verdict": "go",
+      "round": 1,
+      "snapshotSha256": "f70130eb4218e25d238da2aeba45c4e648234f408a7ccffb341977650db53c46",
+      "evidencePath": "plan/tavern-cors-fast-tdd/reviews/round-1-security-privacy-data.md",
+      "evidenceSha256": "89ea6707060d6f88bfb120cef83ad1a52d48e2e419df84515cdb059a4b4acf5f",
+      "usedSkills": [
+        "ponytail:ponytail",
+        "code-review",
+        "ponytail:ponytail-review",
+        "secret-scanner",
+        "postgresql-best-practices"
+      ],
+      "unavailableSkills": [],
+      "skippedSkills": [],
+      "b0": 0,
+      "b1": 0,
+      "b2": 1
+    },
+    {
+      "axisId": "REV-ARCHITECTURE-API-PONYTAIL",
+      "reviewerId": "cors_review_arch",
+      "verdict": "go",
+      "round": 1,
+      "snapshotSha256": "f70130eb4218e25d238da2aeba45c4e648234f408a7ccffb341977650db53c46",
+      "evidencePath": "plan/tavern-cors-fast-tdd/reviews/round-1-architecture-api-ponytail.md",
+      "evidenceSha256": "26c1f23d4b4424fb791cc042dcefb2eae64747bf0ecd20a067130095cb06b815",
+      "usedSkills": [
+        "ponytail:ponytail",
+        "code-review",
+        "ponytail:ponytail-review",
+        "architect-review",
+        "codebase-design",
+        "openapi"
+      ],
+      "unavailableSkills": [],
+      "skippedSkills": [],
+      "b0": 0,
+      "b1": 0,
+      "b2": 0
+    },
+    {
+      "axisId": "REV-SPEC-TDD-UX-A11Y",
+      "reviewerId": "cors_review_spec",
+      "verdict": "go",
+      "round": 1,
+      "snapshotSha256": "f70130eb4218e25d238da2aeba45c4e648234f408a7ccffb341977650db53c46",
+      "evidencePath": "plan/tavern-cors-fast-tdd/reviews/round-1-spec-tdd-ux-a11y.md",
+      "evidenceSha256": "f049d5399715db6d58dc7fa6188827e4603d733755683a335ef8b4e8ae5bb1b6",
+      "usedSkills": [
+        "ponytail:ponytail",
+        "code-review",
+        "ponytail:ponytail-review",
+        "testing-best-practices",
+        "tdd",
+        "playwright"
+      ],
+      "unavailableSkills": [],
+      "skippedSkills": [],
+      "b0": 0,
+      "b1": 0,
+      "b2": 0
+    }
+  ],
+  "blockers": []
+}

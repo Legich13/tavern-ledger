@@ -1,0 +1,29 @@
+#!/usr/bin/env bash
+set -euo pipefail
+# Validate the resolved model, never inspect or print user credentials.
+APP_KEY= DB_PASSWORD= TAVERN_PORT=8090 CORS_ALLOWED_ORIGINS=https://example.org,https://admin.example.org \
+  docker compose config --format json | docker run --rm -i node:24-alpine node -e '
+const assert = require("node:assert/strict")
+const {services:s} = JSON.parse(require("fs").readFileSync(0,"utf8"))
+for (const name of ["postgres","backend","migrate","frontend","gateway"]) assert.ok(s[name],name)
+for (const [name,service] of Object.entries(s)) {
+  if (name !== "gateway") assert.equal(service.ports?.length ?? 0, 0, name)
+  else assert.deepEqual(service.ports.map(p=>p.host_ip),["127.0.0.1"])
+}
+assert.equal(String(s.gateway.ports[0].published),"8090")
+assert.equal(s.backend.environment.APP_URL,"http://localhost:8090")
+assert.equal(s.backend.environment.CORS_ALLOWED_ORIGINS,"https://example.org,https://admin.example.org")
+assert.equal(s.migrate.depends_on.postgres.condition,"service_healthy")
+assert.equal(s.postgres.environment.POSTGRES_PASSWORD_FILE,"/db-keys/password")
+assert.equal(s.postgres.depends_on.credentials.condition,"service_completed_successfully")
+assert.ok(!s.credentials.environment.DB_PASSWORD)
+for (const service of [s.postgres,s.backend,s.migrate]) {
+  assert.ok(service.volumes.some(v=>v.target==="/db-keys" && v.read_only))
+  assert.ok(!service.environment.DB_PASSWORD && !service.environment.POSTGRES_PASSWORD)
+}
+assert.equal(s.backend.depends_on.migrate.condition,"service_completed_successfully")
+assert.ok(s.postgres.volumes.some(v=>v.type==="volume" && v.target==="/var/lib/postgresql"))
+assert.equal(s.gateway.depends_on.frontend.condition,"service_healthy")
+assert.equal(s.gateway.depends_on.backend.condition,"service_healthy")
+console.log("Compose dependencies, storage and ports OK")
+'
